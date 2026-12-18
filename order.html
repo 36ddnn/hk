@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>套餐办理｜号卡精选</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%230b57d0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4.5 11.5a11 11 0 0 1 15 0'/%3E%3Cpath d='M8 15a6 6 0 0 1 8 0'/%3E%3Ccircle cx='12' cy='18.5' r='1' fill='%230b57d0'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/embed.css">
+</head>
+<body class="embed-page">
+  <header class="site-header embed-header">
+    <div class="wrap embed-header__inner">
+      <a class="brand" href="index.html" aria-label="号卡精选 首页">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4.5 11.5a11 11 0 0 1 15 0"/>
+          <path d="M8 15a6 6 0 0 1 8 0"/>
+          <circle cx="12" cy="18.5" r="1"/>
+        </svg>
+        <span>号卡精选</span>
+      </a>
+      <div class="embed-actions">
+        <button class="btn btn--primary" id="contactBtn" type="button">联系客服</button>
+        <a class="btn btn--primary" href="index.html">返回</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="embed-main">
+    <h1 class="sr-only" id="embedHeading">套餐办理</h1>
+    <iframe class="embed-frame" id="embedFrame" title="办理页面" src="about:blank" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="embed-error" id="embedError" hidden>
+      <p>链接参数无效，暂时无法打开办理页面。</p>
+      <a class="btn btn--primary" href="index.html">返回号卡精选</a>
+    </div>
+  </main>
+
+  <dialog class="notice-dialog" id="noticeDialog" aria-labelledby="noticeTitle">
+    <div class="notice-dialog__body">
+      <h2 class="notice-dialog__title" id="noticeTitle">下单提示</h2>
+      <p class="notice-dialog__text">请确保填写内容真实有效，地址需要按照要求填写（写到门牌号，没有门牌号可以虚构，前面写清楚即可，不允许写包含学校、驿站、门口等模糊地址）。下单后需尽快联系客服跟进订单状态，可以关注微信公众号：无忧易连，发送转人工接入人工服务，接入后发送自己的下单信息并注明已下单即可。</p>
+      <div class="notice-dialog__actions">
+        <button class="btn btn--ghost" id="noticeLater" type="button">稍后</button>
+        <button class="btn btn--primary" id="noticeFollow" type="button">立即关注</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="contact-dialog" id="contactDialog" aria-labelledby="contactTitle">
+    <div class="contact-dialog__body">
+      <h2 class="contact-dialog__title" id="contactTitle">联系客服</h2>
+      <img class="contact-dialog__qr" src="assets/img/wechat-qr.jpg" alt="无忧易连公众号二维码" width="430" height="430">
+      <p class="contact-dialog__tip">微信扫码关注公众号，发“转人工”<span class="nowrap">联系客服</span></p>
+      <form method="dialog">
+        <button class="btn btn--primary contact-dialog__close" type="submit">知道了</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="assets/embed.js"></script>
+</body>
+</html>

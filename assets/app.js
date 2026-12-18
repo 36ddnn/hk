@@ -159,19 +159,29 @@
     return specs;
   }
 
+  function embedUrl(params) {
+    return 'order.html?data=' + encodeURIComponent(JSON.stringify(params));
+  }
+
+  function orderEmbedUrl(item) {
+    return embedUrl({
+      kind: 'order',
+      id: item.id || '',
+      title: item.title || '',
+      url: item.link || ''
+    });
+  }
+
   function buildCard(item) {
     var card = el('article', 'card');
-    var link = item.link || '#';
 
-    function externalLink(className, text) {
+    function embeddedLink(className, text) {
       var a = el('a', className, text);
-      a.href = link;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
+      a.href = item.link ? orderEmbedUrl(item) : '#';
       return a;
     }
 
-    var media = externalLink('card__media', '');
+    var media = embeddedLink('card__media', '');
     media.tabIndex = -1;
     media.setAttribute('aria-hidden', 'true');
     if (item.image) {
@@ -195,7 +205,7 @@
     body.appendChild(meta);
 
     var title = el('h3', 'card__title');
-    var titleLink = externalLink('', item.title || '');
+    var titleLink = embeddedLink('', item.title || '');
     title.appendChild(titleLink);
     body.appendChild(title);
 
@@ -246,7 +256,7 @@
       body.appendChild(el('p', 'card__note', item.note));
     }
 
-    var button = externalLink('btn btn--primary', '立即办理');
+    var button = embeddedLink('btn btn--primary', '立即办理');
     button.setAttribute('aria-label', '立即办理 ' + (item.title || ''));
     button.appendChild(createIcon('i-arrow-up-right'));
     body.appendChild(button);
@@ -432,9 +442,11 @@
       var url = source.url || source.home || source.link || '';
       if (url) {
         var link = el('a', '', name);
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        link.href = embedUrl({
+          kind: 'source',
+          title: name,
+          url: url
+        });
         li.appendChild(link);
       } else {
         li.textContent = name;
@@ -508,9 +520,12 @@
       var linkUrl = (item && item.link) || banner.link || '';
       if (linkUrl) {
         var link = el('a', 'btn btn--primary', '查看套餐');
-        link.href = linkUrl;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        link.href = embedUrl({
+          kind: 'order',
+          id: (item && item.id) || banner.id || '',
+          title: (item && item.title) || banner.title || '',
+          url: linkUrl
+        });
         link.setAttribute('aria-label', '查看套餐 ' + ((item && item.title) || banner.title || ''));
         link.appendChild(createIcon('i-arrow-up-right'));
         copy.appendChild(link);

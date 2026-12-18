@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Fetch, normalize, download images, and write data/packages.js.
+"""Fetch, normalize, and write data/packages.js.
+
+By default the generated data keeps each source site's original image URL.
+Optional flags can still download images locally and rewrite them to local paths.
 
 Run:  python tools/fetch_data.py
 Options:
-  --cache-dir DIR   reuse/recreate raw API caches (default ./_cache)
-  --no-images       skip downloading product images
+  --cache-dir DIR    reuse/recreate raw API caches (default ./_cache)
+  --download-images  download source images to assets/img and use local paths
 """
 import argparse
 import concurrent.futures
@@ -34,7 +37,7 @@ S1_API = "https://h5api.lot-ml.com/api/ProductEn"
 S2_BASE = "https://lingqu.87haoka.cn"
 S2_PROMO = "RjI4MOmA"
 S3_KEY = "29eb23a7c20c623b"
-S3_API = "https://api.feilimao.cn"
+S3_API = "https://h5api.feilimao.cn/api"
 
 UA_DESKTOP = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -195,7 +198,7 @@ def fetch_s1_cached(cache_dir):
 
 
 def fetch_s2():
-    url = f"{S2_BASE}/api/index/firstGoodsList?promoCode={S2_PROMO}"
+    url = f"{S2_BASE}/api/hk/firstGoodsList?promoCode={S2_PROMO}"
     return http_json(url, headers={
         "Referer": "https://lingqu.87haoka.cn/h5/",
         "Origin": "https://lingqu.87haoka.cn",
@@ -203,7 +206,11 @@ def fetch_s2():
 
 
 def fetch_s3():
-    params = urllib.parse.urlencode({"key": S3_KEY, "page": 1, "pageSize": 100})
+    params = urllib.parse.urlencode({
+        "KeySn": S3_KEY, "PlatType": 1,
+        "Keywords": int(time.time() * 1000),
+        "PageNo": 1, "PageSize": 100,
+    })
     return http_json(f"{S3_API}/ShopPro/Index?{params}",
                      headers={"Referer": "https://h5.feilimao.cn/"})
 
@@ -494,7 +501,8 @@ def build_s2(first_forest, detector):
                 "image": clean_text(row.get("tips")) or clean_text(row.get("detailTips")),
                 "sold": num(row.get("sales")),
                 "link": (
-                    f"{S2_BASE}/h5/#/pages/goods/index?goodsId={row.get('id')}"
+                    f"{S2_BASE}{'/shop' if num(row.get('orderTemplate')) > 2 else '/h5'}"
+                    f"/#/pages/goods/index?goodsId={row.get('id')}"
                     f"&promoCode={urllib.parse.quote(str(row.get('promoCode') or S2_PROMO))}"
                 ),
                 "callMinutes": f"{num(row.get('callDuration')) or 0}分钟",
@@ -621,7 +629,8 @@ def download_image(item):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache-dir", default=str(ROOT / "_cache"))
-    parser.add_argument("--no-images", action="store_true")
+    parser.add_argument("--download-images", action="store_true",
+                        help="download source images to assets/img and use local paths")
     args = parser.parse_args()
     cache_dir = Path(args.cache_dir)
 
@@ -650,8 +659,11 @@ def main():
         item["title"] = item.pop("name")
         item["sales"] = item.pop("sold")
 
+    do_images = args.download_images
+    if not do_images:
+        print("Keeping source image URLs (no download).")
     remote_fallback = 0
-    if not args.no_images:
+    if do_images:
         total = len(items)
         done = 0
         with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
