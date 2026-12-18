@@ -482,6 +482,10 @@ img {
   min-width: 172px;
 }
 
+.select-wrap--operator {
+  min-width: 148px;
+}
+
 .select-wrap select {
   appearance: none;
   -webkit-appearance: none;
@@ -1095,7 +1099,19 @@ img {
   }
 
   .select-wrap {
+    min-width: 120px;
+  }
+
+  .select-wrap--operator {
     min-width: 140px;
+  }
+
+  .select-wrap--operator select {
+    font-size: var(--fs-sm);
+  }
+
+  .loc-hint {
+    flex: 1 1 60px;
   }
 
   .tabs {
@@ -1194,7 +1210,11 @@ img {
   }
 
   .select-wrap {
-    min-width: 128px;
+    min-width: 112px;
+  }
+
+  .select-wrap--operator {
+    min-width: 140px;
   }
 
   .tab {

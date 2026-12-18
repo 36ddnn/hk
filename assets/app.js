@@ -12,10 +12,12 @@
     '陕西', '甘肃', '青海', '宁夏', '新疆', '台湾', '香港', '澳门'
   ];
   var CATEGORIES = ['全部', '号卡', '线下卡', '宽带', '随身WiFi'];
+  var OPERATORS = ['全部', '移动', '联通', '电信', '广电', '随身WiFi'];
   var PAGE_SIZE = 12;
 
   var state = {
     province: '全国',
+    operator: '全部',
     category: '全部',
     query: '',
     sort: 'default',
@@ -25,6 +27,7 @@
 
   var els = {
     province: document.getElementById('province'),
+    operator: document.getElementById('operator'),
     tabs: document.getElementById('tabs'),
     locHint: document.getElementById('locHint'),
     search: document.getElementById('search'),
@@ -284,10 +287,31 @@
     return haystack.indexOf(query) !== -1;
   }
 
+  function metricNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    var match = String(value || '').match(/\d+(?:\.\d+)?/);
+    return match ? Number(match[0]) : 0;
+  }
+
+  function trafficValue(item) {
+    return metricNumber(item.generalTraffic) + metricNumber(item.targetTraffic);
+  }
+
+  function callValue(item) {
+    return metricNumber(item.callMinutes);
+  }
+
   function filteredPackages() {
     var query = state.query.trim().toLowerCase();
     var list = PACKAGES.filter(function (item) {
       if (!matchesProvince(item, state.province)) return false;
+      if (state.operator !== '全部') {
+        if (state.operator === '随身WiFi') {
+          if (item.category !== '随身WiFi') return false;
+        } else if (item.operator !== state.operator) {
+          return false;
+        }
+      }
       if (state.category !== '全部') {
         var categories = Array.isArray(item.categories) ? item.categories : [];
         if (categories.indexOf(state.category) === -1) return false;
@@ -302,6 +326,10 @@
       list.sort(function (a, b) { return Number(a.price) - Number(b.price); });
     } else if (state.sort === 'priceDesc') {
       list.sort(function (a, b) { return Number(b.price) - Number(a.price); });
+    } else if (state.sort === 'trafficDesc') {
+      list.sort(function (a, b) { return trafficValue(b) - trafficValue(a); });
+    } else if (state.sort === 'callDesc') {
+      list.sort(function (a, b) { return callValue(b) - callValue(a); });
     }
     return list;
   }
@@ -324,7 +352,7 @@
     els.grid.hidden = filtered.length === 0;
     els.resultCount.textContent = '共 ' + filtered.length + ' 个套餐';
     els.empty.hidden = filtered.length !== 0;
-    els.emptyText.textContent = state.query.trim() ? '没有找到匹配的套餐' : '当前省份暂无该类套餐';
+    els.emptyText.textContent = state.query.trim() ? '没有找到匹配的套餐' : '当前条件下暂无套餐';
     els.clearSearch.hidden = !state.query.trim();
     var moreWrap = els.loadMore.parentElement;
     var hasMore = filtered.length > state.limit;
@@ -344,6 +372,18 @@
     });
     els.province.replaceChildren(fragment);
     els.province.value = state.province;
+  }
+
+  function buildOperatorSelect() {
+    var fragment = document.createDocumentFragment();
+    OPERATORS.forEach(function (operator) {
+      var option = document.createElement('option');
+      option.value = operator;
+      option.textContent = operator === '全部' ? '全部运营商' : operator;
+      fragment.appendChild(option);
+    });
+    els.operator.replaceChildren(fragment);
+    els.operator.value = state.operator;
   }
 
   function buildTabs() {
@@ -372,6 +412,12 @@
       state.manualProvince = true;
       state.province = els.province.value;
       els.locHint.textContent = '';
+      beforeFilterChange();
+      render();
+    });
+
+    els.operator.addEventListener('change', function () {
+      state.operator = els.operator.value;
       beforeFilterChange();
       render();
     });
@@ -709,6 +755,7 @@
 
   function init() {
     buildProvinceSelect();
+    buildOperatorSelect();
     buildTabs();
     buildBanners();
     initFacts();

@@ -20,6 +20,11 @@
       <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/>
       <circle cx="12" cy="10" r="2.5"/>
     </symbol>
+    <symbol id="i-sim" viewBox="0 0 24 24">
+      <path d="M7 3h7l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z"/>
+      <path d="M14 3v4h4"/>
+      <path d="M9 12h6M9 16h4"/>
+    </symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24">
       <path d="m6 9 6 6 6-6"/>
     </symbol>
@@ -46,8 +51,7 @@
         <span>号卡精选</span>
       </a>
       <nav class="site-nav" aria-label="页面导航">
-        <a href="#packages">在售套餐</a>
-        <a href="#notes">办理须知</a>
+        <a href="query.html">订单查询</a>
         <button class="btn btn--primary" id="contactBtn" type="button">联系客服</button>
       </nav>
     </div>
@@ -97,6 +101,11 @@
             <select id="province" aria-label="选择省份"></select>
             <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
           </div>
+          <div class="select-wrap select-wrap--operator">
+            <svg class="icon select-icon" aria-hidden="true"><use href="#i-sim"/></svg>
+            <select id="operator" aria-label="选择运营商"></select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </div>
           <p class="loc-hint" id="locHint" role="status" aria-live="polite"></p>
           <div class="tabs" id="tabs" role="group" aria-label="套餐分类"></div>
         </div>
@@ -113,6 +122,8 @@
             <label class="sort">
               <select id="sort" aria-label="排序方式">
                 <option value="default">默认排序</option>
+                <option value="trafficDesc">流量优先</option>
+                <option value="callDesc">通话优先</option>
                 <option value="sales">销量优先</option>
                 <option value="priceAsc">价格从低到高</option>
                 <option value="priceDesc">价格从高到低</option>
