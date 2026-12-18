@@ -10,7 +10,7 @@ if not defined SYNC if exist "%USERPROFILE%\OneDrive\Desktop\号卡\同步数据
 if not defined SYNC if exist "%USERPROFILE%\OneDrive\桌面\号卡\同步数据到仓库.bat" set "SYNC=%USERPROFILE%\OneDrive\桌面\号卡\同步数据到仓库.bat"
 if not defined SYNC if exist "%USERPROFILE%\桌面\号卡\同步数据到仓库.bat" set "SYNC=%USERPROFILE%\桌面\号卡\同步数据到仓库.bat"
 if not defined SYNC (
-  echo [error] Sync script not found. Keep the project at D:\号卡 or put this file inside the project folder.
+  echo [错误] 未找到同步脚本，请将项目放在 D:\号卡，或将本文件放在项目目录内。
   pause
   exit /b 1
 )

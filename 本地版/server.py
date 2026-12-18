@@ -26,7 +26,7 @@ def refresh_data():
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     started = time.time()
-    print("[refresh] fetching latest packages from all sources...", flush=True)
+    print("[刷新] 正在从全部来源获取最新套餐数据...", flush=True)
     proc = subprocess.run(
         [sys.executable, str(ROOT / "tools" / "fetch_data.py"), "--fresh"],
         cwd=str(ROOT),
@@ -43,7 +43,7 @@ def refresh_data():
         print(proc.stderr.strip(), file=sys.stderr, flush=True)
     if proc.returncode != 0:
         raise RuntimeError("fetch_data.py exited with code %s" % proc.returncode)
-    print("[refresh] done in %.1fs" % (time.time() - started), flush=True)
+    print("[刷新] 完成，用时 %.1f 秒" % (time.time() - started), flush=True)
     return DATA_FILE.read_text(encoding="utf-8")
 
 
@@ -61,7 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
                 body = refresh_data()
                 failed = False
             except Exception as exc:  # noqa: BLE001
-                print("[refresh] failed: %s" % exc, file=sys.stderr, flush=True)
+                print("[刷新] 失败：%s" % exc, file=sys.stderr, flush=True)
                 if not DATA_FILE.exists():
                     self.send_error(503, "Package data unavailable")
                     return
@@ -86,7 +86,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt, *args):
-        print("[http] " + fmt % args, flush=True)
+        print("[请求] " + fmt % args, flush=True)
 
 
 def main():
@@ -99,12 +99,12 @@ def main():
     try:
         server = ThreadingHTTPServer((args.host, args.port), Handler)
     except OSError as exc:
-        print("Cannot start local server on %s:%s: %s" % (args.host, args.port, exc))
+        print("无法在 %s:%s 启动本地服务：%s" % (args.host, args.port, exc))
         return 1
 
     url = "http://%s:%s/" % (args.host, args.port)
-    print("Local edition: " + url)
-    print("Close this window to stop the server.")
+    print("本地版地址：" + url)
+    print("关闭此窗口即可停止服务。")
     if not args.no_open:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

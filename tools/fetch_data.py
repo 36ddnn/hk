@@ -159,7 +159,7 @@ def fetch_s1_all():
         try:
             return province, city, fetch_s1_city(province, city)
         except Exception as exc:  # noqa: BLE001
-            print(f"  [warn] source1 city failed: {province}/{city}: {exc}")
+            print(f"  [警告] 来源1城市获取失败：{province}/{city}：{exc}")
             return province, city, {}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
@@ -618,7 +618,7 @@ def download_image(item):
             if data:
                 target.write_bytes(data)
         except Exception as exc:  # noqa: BLE001
-            print(f"  [warn] image failed {item['id']}: {exc}")
+            print(f"  [警告] 图片处理失败 {item['id']}：{exc}")
             return item, url
     item["image"] = f"assets/img/{filename}"
     return item, ""
@@ -638,13 +638,13 @@ def main():
     args = parser.parse_args()
     cache_dir = Path(args.cache_dir)
 
-    print("Loading source 1 (无忧易连) ...")
+    print("正在读取来源1（无忧易连）...")
     if args.fresh:
-        print("  fetching all cities and latest products, this may take a while ...")
+        print("  正在按城市获取全部套餐，可能需要几分钟...")
     s1 = fetch_s1_cached(cache_dir, fresh=args.fresh)
-    print("Loading source 2 (翼卡云科技) ...")
+    print("正在读取来源2（翼卡云科技）...")
     s2_raw = fetch_s2() if args.fresh else cached_json(cache_dir, "s2_first.json", fetch_s2)
-    print("Loading source 3 (飞利猫) ...")
+    print("正在读取来源3（飞利猫）...")
     s3_raw = fetch_s3() if args.fresh else cached_json(cache_dir, "s3_list.json", fetch_s3)
 
     detector = Detector(s1["citys"])
@@ -657,10 +657,10 @@ def main():
     valid = []
     for item in items:
         if not item.get("link") or not item.get("name"):
-            print(f"  [skip] incomplete item {item.get('id')}")
+            print(f"  [跳过] 缺少必要字段：{item.get('id')}")
             continue
         if "【代客下单】" in str(item.get("name") or ""):
-            print(f"  [skip] excluded title item {item.get('id')}: {item.get('name')}")
+            print(f"  [跳过] 已排除指定标题：{item.get('id')}：{item.get('name')}")
             continue
         valid.append(item)
     items = valid
@@ -670,7 +670,7 @@ def main():
 
     do_images = args.download_images
     if not do_images:
-        print("Keeping source image URLs (no download).")
+        print("保留源站图片 URL（不下载图片）。")
     remote_fallback = 0
     if do_images:
         total = len(items)
@@ -681,12 +681,12 @@ def main():
                 if failed_url:
                     remote_fallback += 1
                 if done % 50 == 0 or done == total:
-                    print(f"  images {done}/{total}")
+                    print(f"  图片 {done}/{total}")
         if remote_fallback:
-            print(f"  [warn] {remote_fallback} images kept remote URL")
+            print(f"  [警告] {remote_fallback} 张图片保留远程 URL")
 
     if not items:
-        print("[error] no packages fetched; data/packages.js was not changed.", file=sys.stderr)
+        print("[错误] 未获取到任何套餐，data/packages.js 未修改。", file=sys.stderr)
         return 1
 
     by_id = {item["id"]: item for item in items}
@@ -754,17 +754,17 @@ def main():
     for item in items:
         key = (item["category"], item["sourceName"])
         counts[key] = counts.get(key, 0) + 1
-    print(f"Wrote {DATA_FILE} with {len(items)} packages, {len(banners)} banners")
+    print(f"已写入 {DATA_FILE}，共 {len(items)} 个套餐、{len(banners)} 个轮播项")
     for (category, source), count in sorted(counts.items()):
-        print(f"  {category} / {source}: {count}")
-    print(f"  offline-flagged: {sum(1 for i in items if i.get('offline'))}")
+        print(f"  {category} / {source}：{count} 个")
+    print(f"  标记线下：{sum(1 for i in items if i.get('offline'))} 个")
     missing_img = [item["id"] for item in items if not item.get("image")]
     if missing_img:
-        print(f"  [warn] missing image: {len(missing_img)} -> {missing_img[:5]}")
+        print(f"  [警告] 缺少图片：{len(missing_img)} -> {missing_img[:5]}")
     no_prov = [item["id"] for item in items
                if item["category"] in ("号卡", "宽带") and not item["provinces"]]
     if no_prov:
-        print(f"  [warn] no province tokens: {len(no_prov)} -> {no_prov[:10]}")
+        print(f"  [警告] 无省份信息：{len(no_prov)} -> {no_prov[:10]}")
 
 
 if __name__ == "__main__":
