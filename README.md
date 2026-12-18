@@ -105,7 +105,7 @@ window.__PACKAGE_DATA__ = {
 ### 如何更新数据
 
 1. **直接替换**：用新的 `data/packages.js` 覆盖原文件。保持对象结构与字段名不变，保证 `id` 唯一、`image` 指向可访问的图片 URL 即可。页面刷新后自动生效。
-2. **双击同步脚本（推荐）**：在项目根目录双击 `同步数据到仓库.bat`（本地版目录内也有同名入口）。脚本会执行 `python tools/fetch_data.py --fresh`，然后只提交并推送 `data/packages.js` 到当前分支的远程仓库；其他未提交文件不会被带入提交。需要本机已安装 Python 3 和 Git，并完成 GitHub 推送鉴权。脚本通过 `--no-push` 参数可只生成提交、不推送。
+2. **双击同步脚本（推荐）**：在项目根目录双击 `同步数据到仓库.bat`（本地版目录内也有同名入口）。脚本会执行 `python tools/fetch_data.py --fresh`，然后只提交并推送 `data/packages.js` 到当前分支的远程仓库；其他未提交文件不会被带入提交。需要本机已安装 Python 3 和 Git。推送使用项目根目录的 `.git-credentials` 访问令牌文件（格式 `https://<用户名>:<令牌>@github.com`，已加入 `.gitignore`）；脚本运行时会自动把当前仓库的凭据助手切换到该文件。脚本通过 `--no-push` 参数可只生成提交、不推送。
 3. **命令行重新采集**：在项目根目录执行 `python tools/fetch_data.py`；需要绕过缓存强制向三个来源重新查询时加 `--fresh`。脚本会访问三个来源并重写 `data/packages.js`；默认直接保留来源接口返回的图片 URL，不下载图片，也不上传图床。来源 1 需要按城市汇总可发省份，完整采集可能需要几分钟。脚本需要 Python 3，网络读取结果缓存于 `_cache/`；来源 2、来源 3 的当前接口已分别更新为 `lingqu.87haoka.cn/api/hk/firstGoodsList` 与 `h5api.feilimao.cn/api/ShopPro/Index`。
 4. **可选：下载本地图片**：执行 `python tools/fetch_data.py --download-images` 会把来源商品图下载到 `assets/img/` 并使用本地路径；默认模式只保留来源 URL，不下载图片。
 

@@ -43,6 +43,16 @@ if errorlevel 1 (
   exit /b 1
 )
 
+set "CRED_FILE=%ROOT%\.git-credentials"
+if not exist "%CRED_FILE%" (
+  echo [error] GitHub token credential file not found: %CRED_FILE%
+  echo Save your access token as https://USER:TOKEN@github.com, then run again.
+  pause
+  exit /b 1
+)
+git config --local --replace-all credential.helper "store --file=%CRED_FILE%"
+set "GIT_TERMINAL_PROMPT=0"
+
 echo [1/4] Fetching latest package data from all sources...
 set "PYTHONIOENCODING=utf-8"
 set "PYTHONUTF8=1"
@@ -85,7 +95,7 @@ if errorlevel 1 (
 )
 git push origin HEAD
 if errorlevel 1 (
-  echo [error] Push failed again. Check your network and GitHub credentials.
+  echo [error] Push failed again. Check your network and GitHub token credentials.
   pause
   exit /b 1
 )
