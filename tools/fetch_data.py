@@ -162,11 +162,24 @@ def fetch_s1_all():
             print(f"  [警告] 来源1城市获取失败：{province}/{city}：{exc}")
             return province, city, {}
 
+    total = len(pairs)
+    print(f"  共 {total} 个城市，正在并行获取套餐列表（每完成一个城市显示进度）...", flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        for province, city, objs in pool.map(work, pairs):
+        future_map = {pool.submit(work, pair): pair for pair in pairs}
+        for index, future in enumerate(concurrent.futures.as_completed(future_map), 1):
+            province, city, objs = future.result()
+            new_count = 0
             for pid, obj in objs.items():
+                if pid not in products:
+                    new_count += 1
                 products[pid] = obj
                 avail.setdefault(pid, set()).add(province)
+            label = city if city == province else f"{province}{city}"
+            print(
+                f"  [{index}/{total}] 正在获取{label}套餐列表..."
+                f" 获取到 {len(objs)} 个套餐（累计 {len(products)} 个，新增 {new_count} 个）",
+                flush=True,
+            )
 
     avail_out = {
         "by_province": {},
@@ -638,14 +651,19 @@ def main():
     args = parser.parse_args()
     cache_dir = Path(args.cache_dir)
 
-    print("正在读取来源1（无忧易连）...")
+    print("正在读取来源1（无忧易连）...", flush=True)
     if args.fresh:
-        print("  正在按城市获取全部套餐，可能需要几分钟...")
+        print("  正在按城市获取全部套餐，可能需要几分钟...", flush=True)
     s1 = fetch_s1_cached(cache_dir, fresh=args.fresh)
-    print("正在读取来源2（翼卡云科技）...")
+    print(f"  来源1读取完成，共获取到 {len(s1['products'])} 个套餐", flush=True)
+    print("正在读取来源2（翼卡云科技）...", flush=True)
     s2_raw = fetch_s2() if args.fresh else cached_json(cache_dir, "s2_first.json", fetch_s2)
-    print("正在读取来源3（飞利猫）...")
+    s2_count = len(((s2_raw.get("data") or {}).get("list")) or [])
+    print(f"  来源2读取完成，共获取到 {s2_count} 个套餐", flush=True)
+    print("正在读取来源3（飞利猫）...", flush=True)
     s3_raw = fetch_s3() if args.fresh else cached_json(cache_dir, "s3_list.json", fetch_s3)
+    s3_count = len(((s3_raw.get("data") or {}).get("list")) or [])
+    print(f"  来源3读取完成，共获取到 {s3_count} 个套餐", flush=True)
 
     detector = Detector(s1["citys"])
     items = []
