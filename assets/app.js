@@ -9,10 +9,23 @@
     '全国', '北京', '天津', '河北', '山西', '内蒙古', '辽宁', '吉林', '黑龙江',
     '上海', '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南', '湖北',
     '湖南', '广东', '广西', '海南', '重庆', '四川', '贵州', '云南', '西藏',
-    '陕西', '甘肃', '青海', '宁夏', '新疆', '台湾', '香港', '澳门'
+    '陕西', '甘肃', '青海', '宁夏', '新疆'
   ];
   var CATEGORIES = ['全部', '号卡', '线下卡', '宽带', '随身WiFi'];
+  var CATEGORY_HASHES = {
+    '全部': 'all',
+    '号卡': 'card',
+    '线下卡': 'offline',
+    '宽带': 'broadband',
+    '随身WiFi': 'wifi'
+  };
   var OPERATORS = ['全部', '移动', '联通', '电信', '广电', '随身WiFi'];
+  var MUNICIPALITY_CITIES = {
+    '北京': 'beijing',
+    '天津': 'tianjin',
+    '上海': 'shanghai',
+    '重庆': 'chongqing'
+  };
   var PAGE_SIZE = 12;
 
   var state = {
@@ -22,6 +35,7 @@
     query: '',
     sort: 'default',
     limit: PAGE_SIZE,
+    city: '',
     manualProvince: false
   };
 
@@ -386,6 +400,47 @@
     els.operator.value = state.operator;
   }
 
+  function categoryFromHash() {
+    var value = String(window.location.hash || '').replace(/^#/, '');
+    if (!value) return '全部';
+    try {
+      value = decodeURIComponent(value);
+    } catch (e) {
+      // keep the raw hash
+    }
+    value = value.trim();
+    var key = value.toLowerCase();
+    if (key === 'all' || key === '全部') return '全部';
+    if (key === 'card' || key === '号卡') return '号卡';
+    if (key === 'offline' || key === '线下卡') return '线下卡';
+    if (key === 'broadband' || key === '宽带') return '宽带';
+    if (key === 'wifi' || key === '随身wifi') return '随身WiFi';
+    return null;
+  }
+
+  function writeCategoryHash(category) {
+    var hash = CATEGORY_HASHES[category];
+    if (!hash || window.location.hash === '#' + hash) return;
+    var base = window.location.pathname + window.location.search;
+    try {
+      if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', base + '#' + hash);
+      } else {
+        window.location.hash = hash;
+      }
+    } catch (e) {
+      window.location.hash = hash;
+    }
+  }
+
+  function applyCategoryHash() {
+    var category = categoryFromHash();
+    if (!category || category === state.category) return;
+    state.category = category;
+    state.limit = PAGE_SIZE;
+    render();
+  }
+
   function buildTabs() {
     els.tabs.replaceChildren();
     CATEGORIES.forEach(function (category) {
@@ -397,6 +452,7 @@
         if (state.category === category) return;
         state.category = category;
         state.limit = PAGE_SIZE;
+        writeCategoryHash(category);
         render();
       });
       els.tabs.appendChild(button);
@@ -411,6 +467,7 @@
     els.province.addEventListener('change', function () {
       state.manualProvince = true;
       state.province = els.province.value;
+      state.city = '';
       els.locHint.textContent = '';
       beforeFilterChange();
       render();
@@ -421,6 +478,8 @@
       beforeFilterChange();
       render();
     });
+
+    window.addEventListener('hashchange', applyCategoryHash);
 
     var searchTimer = null;
     els.search.addEventListener('input', function () {
@@ -644,7 +703,7 @@
     FJ: '福建', JX: '江西', SD: '山东', HA: '河南', HB: '湖北', HN: '湖南',
     GD: '广东', GX: '广西', HI: '海南', CQ: '重庆', SC: '四川', GZ: '贵州',
     YN: '云南', XZ: '西藏', SN: '陕西', GS: '甘肃', QH: '青海', NX: '宁夏',
-    XJ: '新疆', TW: '台湾', HK: '香港', MO: '澳门'
+    XJ: '新疆'
   };
 
   var REGION_NAMES = {
@@ -656,8 +715,7 @@
     'guangdong': '广东', 'guangxi': '广西', 'hainan': '海南', 'chongqing': '重庆',
     'sichuan': '四川', 'guizhou': '贵州', 'yunnan': '云南', 'tibet': '西藏',
     'xizang': '西藏', 'shaanxi': '陕西', 'gansu': '甘肃', 'qinghai': '青海',
-    'ningxia': '宁夏', 'xinjiang': '新疆', 'taiwan': '台湾',
-    'hong kong': '香港', 'macau': '澳门', 'macao': '澳门'
+    'ningxia': '宁夏', 'xinjiang': '新疆'
   };
 
   function regionFromIp(region, regionCode) {
@@ -700,27 +758,54 @@
     });
   }
 
+  function normalizeCityName(rawCity) {
+    var city = String(rawCity || '').trim().replace(/\s+/g, ' ');
+    if (!city) return '';
+    if (city.length > 2 && city.slice(-1) === '市') city = city.slice(0, -1);
+    return city;
+  }
+
+  function normalizeVoreIp(data) {
+    var detail = data.detail || {};
+    var countryCode = String(detail.country_code || '').trim().toUpperCase();
+    if (countryCode && countryCode !== 'CN') {
+      return { province: '', city: '', foreign: true };
+    }
+    var ipdata = data.ipdata || {};
+    var rawProvince = (data.adcode && data.adcode.p) || ipdata.info1 || '';
+    var province = regionFromIp(rawProvince, '');
+    if (!province) throw new Error('unmapped region');
+    var city = normalizeCityName((data.adcode && data.adcode.c) || ipdata.info2 || '');
+    if (city === province) city = '';
+    return { province: province, city: city, foreign: false };
+  }
+
   function normalizeIp(data) {
     if (!data) throw new Error('empty response');
+    if (Number(data.code) === 200 && data.ipdata) return normalizeVoreIp(data);
     var country = String(data.country_code || data.country || '').trim().toUpperCase();
     if (country === 'CN' || country === 'CHINA') {
       var province = regionFromIp(data.region || data.province || '', data.region_code || '');
       if (!province) throw new Error('unmapped region');
-      return { province: province, foreign: false };
+      var city = normalizeCityName(data.city || '');
+      if (city === province) city = '';
+      if (city.toLowerCase() === (MUNICIPALITY_CITIES[province] || '')) city = '';
+      return { province: province, city: city, foreign: false };
     }
-    if (country) return { province: '', foreign: true };
+    if (country) return { province: '', city: '', foreign: true };
     throw new Error('missing country');
   }
 
   function locateProvince() {
     var endpoints = [
+      'https://api.vore.top/api/IPdata',
       'https://api.ip.sb/geoip',
       'https://ipinfo.io/json',
       'https://get.geojs.io/v1/ip/geo.json'
     ];
     var index = 0;
     function next() {
-      if (index >= endpoints.length) return Promise.resolve({ province: '', foreign: false });
+      if (index >= endpoints.length) return Promise.resolve({ province: '', city: '', foreign: false });
       var url = endpoints[index];
       index += 1;
       return fetchJson(url, 4000).then(normalizeIp).catch(next);
@@ -731,10 +816,12 @@
   function applyLocation(result) {
     if (result.province) {
       state.province = result.province;
+      state.city = result.city || '';
       els.province.value = result.province;
-      els.locHint.textContent = '已定位到' + result.province;
+      els.locHint.textContent = '已定位到' + result.province + (state.city ? ' · ' + state.city : '');
     } else {
       state.province = '全国';
+      state.city = '';
       els.province.value = '全国';
       els.locHint.textContent = result.foreign ? '未识别到境内省份' : '未定位到省份，请手动选择';
     }
@@ -754,6 +841,8 @@
   }
 
   function init() {
+    var initialCategory = categoryFromHash();
+    if (initialCategory) state.category = initialCategory;
     buildProvinceSelect();
     buildOperatorSelect();
     buildTabs();

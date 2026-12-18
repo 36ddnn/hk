@@ -7,6 +7,7 @@ Optional flags can still download images locally and rewrite them to local paths
 Run:  python tools/fetch_data.py
 Options:
   --cache-dir DIR    reuse/recreate raw API caches (default ./_cache)
+  --fresh            ignore caches and fetch the latest data from all sources
   --download-images  download source images to assets/img and use local paths
 """
 import argparse
@@ -161,7 +162,7 @@ def fetch_s1_all():
             print(f"  [warn] source1 city failed: {province}/{city}: {exc}")
             return province, city, {}
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         for province, city, objs in pool.map(work, pairs):
             for pid, obj in objs.items():
                 products[pid] = obj
@@ -179,21 +180,22 @@ def fetch_s1_all():
     return {"products": products, "avail": avail_out, "citys": raw}
 
 
-def fetch_s1_cached(cache_dir):
+def fetch_s1_cached(cache_dir, fresh=False):
     p_prod = Path(cache_dir) / "s1_products.json"
     p_avail = Path(cache_dir) / "s1_avail.json"
     p_city = Path(cache_dir) / "s1_citys.json"
-    if p_prod.exists() and p_avail.exists() and p_city.exists():
+    if not fresh and p_prod.exists() and p_avail.exists() and p_city.exists():
         return {
             "products": json.loads(p_prod.read_text(encoding="utf-8")),
             "avail": json.loads(p_avail.read_text(encoding="utf-8")),
             "citys": json.loads(p_city.read_text(encoding="utf-8")),
         }
     data = fetch_s1_all()
-    Path(cache_dir).mkdir(parents=True, exist_ok=True)
-    p_prod.write_text(json.dumps(data["products"], ensure_ascii=False), encoding="utf-8")
-    p_avail.write_text(json.dumps(data["avail"], ensure_ascii=False), encoding="utf-8")
-    p_city.write_text(json.dumps(data["citys"], ensure_ascii=False), encoding="utf-8")
+    if not fresh:
+        Path(cache_dir).mkdir(parents=True, exist_ok=True)
+        p_prod.write_text(json.dumps(data["products"], ensure_ascii=False), encoding="utf-8")
+        p_avail.write_text(json.dumps(data["avail"], ensure_ascii=False), encoding="utf-8")
+        p_city.write_text(json.dumps(data["citys"], ensure_ascii=False), encoding="utf-8")
     return data
 
 
@@ -629,17 +631,21 @@ def download_image(item):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache-dir", default=str(ROOT / "_cache"))
+    parser.add_argument("--fresh", action="store_true",
+                        help="ignore caches and fetch the latest data from all sources")
     parser.add_argument("--download-images", action="store_true",
                         help="download source images to assets/img and use local paths")
     args = parser.parse_args()
     cache_dir = Path(args.cache_dir)
 
     print("Loading source 1 (无忧易连) ...")
-    s1 = fetch_s1_cached(cache_dir)
+    if args.fresh:
+        print("  fetching all cities and latest products, this may take a while ...")
+    s1 = fetch_s1_cached(cache_dir, fresh=args.fresh)
     print("Loading source 2 (翼卡云科技) ...")
-    s2_raw = cached_json(cache_dir, "s2_first.json", fetch_s2)
+    s2_raw = fetch_s2() if args.fresh else cached_json(cache_dir, "s2_first.json", fetch_s2)
     print("Loading source 3 (飞利猫) ...")
-    s3_raw = cached_json(cache_dir, "s3_list.json", fetch_s3)
+    s3_raw = fetch_s3() if args.fresh else cached_json(cache_dir, "s3_list.json", fetch_s3)
 
     detector = Detector(s1["citys"])
     items = []
@@ -652,6 +658,9 @@ def main():
     for item in items:
         if not item.get("link") or not item.get("name"):
             print(f"  [skip] incomplete item {item.get('id')}")
+            continue
+        if "【代客下单】" in str(item.get("name") or ""):
+            print(f"  [skip] excluded title item {item.get('id')}: {item.get('name')}")
             continue
         valid.append(item)
     items = valid
@@ -675,6 +684,10 @@ def main():
                     print(f"  images {done}/{total}")
         if remote_fallback:
             print(f"  [warn] {remote_fallback} images kept remote URL")
+
+    if not items:
+        print("[error] no packages fetched; data/packages.js was not changed.", file=sys.stderr)
+        return 1
 
     by_id = {item["id"]: item for item in items}
     banners = []
@@ -722,7 +735,7 @@ def main():
         add_banner(s3_banner["id"], s3_banner["title"], s3_specs, "查看套餐")
 
     payload = {
-        "generatedAt": datetime.date.today().isoformat(),
+        "generatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "sources": [
             {"name": "172号卡-无忧易连", "home": "https://web.haokalingqu.com/home/82a856fc9ba85314"},
             {"name": "翼卡云科技", "home": "https://lingqu.87haoka.cn/s/RjI4MOmA"},
