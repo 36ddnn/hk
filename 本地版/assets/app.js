@@ -19,7 +19,7 @@
     '宽带': 'broadband',
     '随身WiFi': 'wifi'
   };
-  var OPERATORS = ['全部', '移动', '联通', '电信', '广电', '随身WiFi'];
+  var OPERATORS = ['全部', '移动', '联通', '电信', '广电'];
   var MUNICIPALITY_CITIES = {
     '北京': 'beijing',
     '天津': 'tianjin',
@@ -319,12 +319,8 @@
     var query = state.query.trim().toLowerCase();
     var list = PACKAGES.filter(function (item) {
       if (!matchesProvince(item, state.province)) return false;
-      if (state.operator !== '全部') {
-        if (state.operator === '随身WiFi') {
-          if (item.category !== '随身WiFi') return false;
-        } else if (item.operator !== state.operator) {
-          return false;
-        }
+      if (state.operator !== '全部' && item.operator !== state.operator) {
+        return false;
       }
       if (state.category !== '全部') {
         var categories = Array.isArray(item.categories) ? item.categories : [];
