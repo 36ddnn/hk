@@ -1,0 +1,11 @@
+# 临时工作目录与缓存
+_scratch/
+_cache/
+.memsearch/
+__pycache__/
+*.pyc
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+desktop.ini
