@@ -469,27 +469,6 @@ img {
   transform: translateY(0);
 }
 
-/* Fact bar */
-.factbar {
-  background: var(--surface);
-}
-
-.factbar__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-5);
-  padding-block: var(--space-4);
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-
-#factCount {
-  color: var(--ink);
-  font-weight: 600;
-}
-
 /* Catalog */
 .catalog {
   background: var(--bg);
@@ -1249,11 +1228,6 @@ img {
 
   .banner__media {
     padding: var(--space-1);
-  }
-
-  .factbar__inner {
-    gap: var(--space-1) var(--space-3);
-    padding-block: var(--space-2);
   }
 
   .filterbar__inner {

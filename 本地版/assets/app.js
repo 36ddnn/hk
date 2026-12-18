@@ -52,9 +52,6 @@
     emptyText: document.getElementById('emptyText'),
     clearSearch: document.getElementById('clearSearch'),
     loadMore: document.getElementById('loadMore'),
-    factCount: document.getElementById('factCount'),
-    factSources: document.getElementById('factSources'),
-    factDate: document.getElementById('factDate'),
     sourceList: document.getElementById('sourceList'),
     footerMeta: document.getElementById('footerMeta'),
     banner: document.getElementById('banner'),
@@ -529,9 +526,6 @@
 
   function initFacts() {
     var generated = DATA.generatedAt ? String(DATA.generatedAt) : '';
-    els.factCount.textContent = PACKAGES.length + ' 个在售套餐';
-    els.factSources.textContent = SOURCES.length + ' 个来源';
-    els.factDate.textContent = generated ? '数据更新 ' + generated : '';
     els.footerMeta.textContent = (generated ? '数据更新于 ' + generated + ' · ' : '') + '共 ' + PACKAGES.length + ' 个套餐';
   }
 
