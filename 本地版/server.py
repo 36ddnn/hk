@@ -28,7 +28,7 @@ def refresh_data():
     started = time.time()
     print("[刷新] 正在从全部来源获取最新套餐数据...", flush=True)
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "fetch_data.py"), "--fresh"],
+        [sys.executable, "-S", str(ROOT / "tools" / "fetch_data.py"), "--fresh"],
         cwd=str(ROOT),
         capture_output=True,
         text=True,

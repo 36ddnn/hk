@@ -6,11 +6,11 @@ if not exist "%~dp0tools\fetch_data.py" goto :no_dir
 cd /d "%~dp0"
 
 set "PYTHON="
-python --version >nul 2>nul
-if not errorlevel 1 set "PYTHON=python"
+python -S -c "pass" >nul 2>nul
+if not errorlevel 1 set "PYTHON=python -S"
 if not defined PYTHON (
-  py -3 --version >nul 2>nul
-  if not errorlevel 1 set "PYTHON=py -3"
+  py -3 -S -c "pass" >nul 2>nul
+  if not errorlevel 1 set "PYTHON=py -3 -S"
 )
 if not defined PYTHON goto :no_python
 
