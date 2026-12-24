@@ -50,7 +50,7 @@ if not defined PYTHON goto :no_python
 set "PYTHONUTF8=1"
 "%PYTHON%" %PYTHON_FLAGS% "tools\sync_repo.py" %*
 set "RC=%ERRORLEVEL%"
-if not defined NO_PAUSE pause
+if not "%RC%"=="0" if not defined NO_PAUSE pause
 exit /b %RC%
 
 :find_under

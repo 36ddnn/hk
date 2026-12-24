@@ -27,7 +27,6 @@ if not defined PYTHON goto :no_python
 set "PYTHONUTF8=1"
 "%PYTHON%" %PYTHON_FLAGS% "%~dp0tools\fetch_data.py" --fresh
 if errorlevel 1 goto :failed
-if not defined NO_PAUSE pause
 exit /b 0
 
 :failed
