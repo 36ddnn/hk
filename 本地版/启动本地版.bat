@@ -6,16 +6,26 @@ if not exist "%~dp0server.py" goto :no_dir
 cd /d "%~dp0"
 
 set "PYTHON="
-python -S -c "pass" >nul 2>nul
-if not errorlevel 1 set "PYTHON=python -S"
+set "PYTHON_FLAGS="
+if exist "%~dp0..\runtime\python\python.exe" set "PYTHON=%~dp0..\runtime\python\python.exe"
+if defined PYTHON goto :python_ready
+python -S -c "import socket, ssl" >nul 2>nul
+if not errorlevel 1 (
+  set "PYTHON=python"
+  set "PYTHON_FLAGS=-S"
+)
 if not defined PYTHON (
-  py -3 -S -c "pass" >nul 2>nul
-  if not errorlevel 1 set "PYTHON=py -3 -S"
+  py -3 -S -c "import socket, ssl" >nul 2>nul
+  if not errorlevel 1 (
+    set "PYTHON=py"
+    set "PYTHON_FLAGS=-3 -S"
+  )
 )
 if not defined PYTHON goto :no_python
 
+:python_ready
 set "PYTHONUTF8=1"
-%PYTHON% "%~dp0server.py"
+"%PYTHON%" %PYTHON_FLAGS% "%~dp0server.py"
 if errorlevel 1 (
   echo.
   echo [ERROR] Local server failed to start. See the message above.
@@ -31,6 +41,6 @@ exit /b 1
 
 :no_python
 echo.
-echo [ERROR] Python 3 was not found. Install Python 3 and check "Add Python to PATH".
+echo [ERROR] Python 3 runtime not found or unusable. Keep the runtime folder in the project, or install a working Python 3 and add it to PATH.
 pause
 exit /b 1

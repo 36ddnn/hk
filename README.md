@@ -4,9 +4,9 @@
 
 数据快照日期：2026-12-18，共 389 个套餐。
 
-仓库根目录是上传到代码仓库的“仓库版”，使用固定的静态数据快照；需要更新时双击 `同步数据到仓库.bat`，脚本会重新采集三个来源，只提交并推送 `data/packages.js`，线上静态页随后读取最新快照。另有一份“本地版”放在 `本地版/` 目录：前端页面、交互和样式与仓库版一致，通过 `本地版/启动本地版.bat` 启动本地服务并打开首页；用户每次访问或刷新首页时，本地服务都会向三个来源重新获取最新套餐并重写 `data/packages.js`。本地版需要本机安装 Python 3；不需要安装 Git。
+仓库根目录是上传到代码仓库的“仓库版”，使用固定的静态数据快照；需要更新时双击 `同步数据到仓库.bat`，脚本会重新采集三个来源，只提交并推送 `data/packages.js`，线上静态页随后读取最新快照。另有一份“本地版”放在 `本地版/` 目录：前端页面、交互和样式与仓库版一致，通过 `本地版/启动本地版.bat` 启动本地服务并打开首页；用户每次访问或刷新首页时，本地服务都会向三个来源重新获取最新套餐并重写 `data/packages.js`。便携版内置 Python 3.12.10 运行时（`runtime/python/`）；本地版和同步脚本都不需要本机安装 Python 或 Git。
 
-bat 不依赖盘符或系统用户名：整个项目复制到其他电脑或任意目录后即可直接运行。放在项目根目录或 `本地版/` 内的 bat 会优先按自身位置通过相对路径定位项目。`同步数据到仓库.bat` 还可以单独复制到桌面：它会继续检查当前目录、父目录、子目录，以及桌面、OneDrive 桌面、文档、下载等常见位置中含 `tools\fetch_data.py` 的文件夹；仍找不到时会提示输入项目路径。新电脑首次运行同步脚本时，如果没有 `.git-credentials` 会提示输入 GitHub 访问令牌；如果项目目录还没有 `.git`，脚本会自动初始化并关联远程仓库。所有 bat 均为纯 ASCII 启动器，不再调用 `chcp 65001` 输出中文；同步流程和中文提示由 `tools/sync_repo.py` 负责，避免旧版 Windows cmd 报 `The system cannot write to the specified device.`。Python 以 `-S` 启动，只使用标准库，可避开部分电脑 site-packages 中 `.pth` 文件（例如 `pywin32.pth`）的启动报错。
+bat 不依赖盘符或系统用户名：整个项目复制到其他电脑或任意目录后即可直接运行。放在项目根目录或 `本地版/` 内的 bat 会优先按自身位置通过相对路径定位项目。`同步数据到仓库.bat` 还可以单独复制到桌面：它会继续检查当前目录、父目录、子目录，以及桌面、OneDrive 桌面、文档、下载等常见位置中含 `tools\fetch_data.py` 的文件夹；仍找不到时会提示输入项目路径。新电脑首次运行同步脚本时，如果没有 `.git-credentials` 会提示输入 GitHub 访问令牌；如果项目目录还没有 `.git`，脚本会自动初始化并关联远程仓库。所有 bat 均为纯 ASCII 启动器，不再调用 `chcp 65001` 输出中文；同步流程和中文提示由 `tools/sync_repo.py` 负责，避免旧版 Windows cmd 报 `The system cannot write to the specified device.`。启动器优先使用项目内置的 `runtime\python\python.exe`；只有它缺失时才回退系统 Python，并以 `-S` 启动、只使用标准库，从而避开部分电脑 Python 的 `pywin32.pth`、`_socket` DLL 等环境故障。
 
 ## 目录结构
 
@@ -25,6 +25,7 @@ bat 不依赖盘符或系统用户名：整个项目复制到其他电脑或任�
 │  └─ img/                   来源商品主图本地备份与客服二维码
 ├─ data/
 │  └─ packages.js            固化数据：window.__PACKAGE_DATA__（image 均为源站 URL）
+├─ runtime/python/           内置 Python 3.12.10 可嵌入运行时（启动器优先使用）
 ├─ tools/
 │  ├─ fetch_data.py          数据采集与重写（默认保留源站图片 URL，仅开发期使用）
 │  └─ sync_repo.py           同步 bat 的 Python 主流程（中文提示、令牌、Git 提交与无 Git 时的 GitHub 接口上传）
@@ -106,8 +107,8 @@ window.__PACKAGE_DATA__ = {
 ### 如何更新数据
 
 1. **直接替换**：用新的 `data/packages.js` 覆盖原文件。保持对象结构与字段名不变，保证 `id` 唯一、`image` 指向可访问的图片 URL 即可。页面刷新后自动生效。
-2. **双击同步脚本（推荐）**：在项目根目录双击 `同步数据到仓库.bat`（本地版目录内也有入口）。脚本会先同步远程 `main` 的最新提交，再执行 `python tools/fetch_data.py --fresh`，然后只提交并推送 `data/packages.js` 到当前分支的远程仓库；其他未提交文件不会被带入提交。需要本机已安装 Python 3；已安装 Git 时走 Git 提交流程，未安装 Git 时自动改用 GitHub 接口直接上传 `data/packages.js`，无需额外安装 Git。其他电脑首次运行时会自动完成两件事：若项目目录没有 `.git-credentials`，提示输入具有该仓库写入权限的 GitHub 访问令牌（在 https://github.com/settings/tokens 生成），保存为本地的 `https://<用户名>:<令牌>@github.com` 格式文件（已加入 `.gitignore`），并以相对路径 `store --file=.git-credentials` 配置仓库的凭据助手；若目录还不是 Git 仓库，则自动 `git init`、关联 `https://github.com/36ddnn/hk.git` 并同步 `origin/main`。也可通过环境变量 `GH_TOKEN` 传入令牌，避免交互输入。脚本通过 `--no-push` 参数可只生成提交、不推送。
-3. **命令行重新采集**：在项目根目录执行 `python tools/fetch_data.py`；需要绕过缓存强制向三个来源重新查询时加 `--fresh`。脚本会访问三个来源并重写 `data/packages.js`；默认直接保留来源接口返回的图片 URL，不下载图片，也不上传图床。来源 1 需要按城市汇总可发省份，完整采集可能需要几分钟。脚本需要 Python 3，网络读取结果缓存于 `_cache/`；来源 2、来源 3 的当前接口已分别更新为 `lingqu.87haoka.cn/api/hk/firstGoodsList` 与 `h5api.feilimao.cn/api/ShopPro/Index`。
+2. **双击同步脚本（推荐）**：在项目根目录双击 `同步数据到仓库.bat`（本地版目录内也有入口）。脚本会先同步远程 `main` 的最新提交，再执行 `python tools/fetch_data.py --fresh`，然后只提交并推送 `data/packages.js` 到当前分支的远程仓库；其他未提交文件不会被带入提交。使用项目内置 Python，不需要本机安装 Python 3；已安装 Git 时走 Git 提交流程，未安装 Git 时自动改用 GitHub 接口直接上传 `data/packages.js`，无需额外安装 Git。其他电脑首次运行时会自动完成两件事：若项目目录没有 `.git-credentials`，提示输入具有该仓库写入权限的 GitHub 访问令牌（在 https://github.com/settings/tokens 生成），保存为本地的 `https://<用户名>:<令牌>@github.com` 格式文件（已加入 `.gitignore`），并以相对路径 `store --file=.git-credentials` 配置仓库的凭据助手；若目录还不是 Git 仓库，则自动 `git init`、关联 `https://github.com/36ddnn/hk.git` 并同步 `origin/main`。也可通过环境变量 `GH_TOKEN` 传入令牌，避免交互输入。脚本通过 `--no-push` 参数可只生成提交、不推送。
+3. **命令行重新采集**：在项目根目录执行 `python tools/fetch_data.py`；需要绕过缓存强制向三个来源重新查询时加 `--fresh`。脚本会访问三个来源并重写 `data/packages.js`；默认直接保留来源接口返回的图片 URL，不下载图片，也不上传图床。来源 1 需要按城市汇总可发省份，完整采集可能需要几分钟。脚本只需 Python 3 标准库（用内置运行时或系统 Python 均可），网络读取结果缓存于 `_cache/`；来源 2、来源 3 的当前接口已分别更新为 `lingqu.87haoka.cn/api/hk/firstGoodsList` 与 `h5api.feilimao.cn/api/ShopPro/Index`。
 4. **可选：下载本地图片**：执行 `python tools/fetch_data.py --download-images` 会把来源商品图下载到 `assets/img/` 并使用本地路径；默认模式只保留来源 URL，不下载图片。
 
 ### 图片与源站
