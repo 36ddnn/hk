@@ -9,6 +9,7 @@ import base64
 import json
 import os
 import shutil
+import ssl
 import subprocess
 import sys
 import time
@@ -24,6 +25,7 @@ REPO_NAME = "hk"
 BRANCH = "main"
 DATA_REL = "data/packages.js"
 API_BASE = os.environ.get("GITHUB_API_BASE", "https://api.github.com").rstrip("/")
+CA_BUNDLE = ROOT / "runtime" / "certs" / "cacert.pem"
 
 
 class ApiError(Exception):
@@ -145,7 +147,8 @@ def api_request(method, url, token, payload=None, timeout=45):
         headers["Content-Type"] = "application/json; charset=utf-8"
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        context = ssl.create_default_context(cafile=str(CA_BUNDLE)) if CA_BUNDLE.is_file() else None
+        with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
             raw = response.read()
             return response.status, json.loads(raw.decode("utf-8") or "null")
     except urllib.error.HTTPError as exc:

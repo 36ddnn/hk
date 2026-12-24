@@ -16,6 +16,7 @@ import datetime
 import html
 import json
 import re
+import ssl
 import sys
 import time
 import urllib.parse
@@ -23,6 +24,11 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SSL_CONTEXT = None
+for _ca_bundle in (ROOT / "runtime" / "certs" / "cacert.pem", ROOT.parent / "runtime" / "certs" / "cacert.pem"):
+    if _ca_bundle.is_file():
+        SSL_CONTEXT = ssl.create_default_context(cafile=str(_ca_bundle))
+        break
 IMG_DIR = ROOT / "assets" / "img"
 DATA_FILE = ROOT / "data" / "packages.js"
 
@@ -89,7 +95,7 @@ def http_get(url, headers=None, timeout=30, tries=4):
     for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CONTEXT) as resp:
                 return resp.read()
         except Exception as exc:  # noqa: BLE001
             last = exc
