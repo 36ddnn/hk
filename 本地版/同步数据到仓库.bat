@@ -1,13 +1,33 @@
 @echo off
-chcp 65001 >nul
 setlocal EnableExtensions
 
-set "SYNC="
-if exist "%~dp0..\同步数据到仓库.bat" set "SYNC=%~dp0..\同步数据到仓库.bat"
-if not defined SYNC if exist "%~dp0..\..\同步数据到仓库.bat" set "SYNC=%~dp0..\..\同步数据到仓库.bat"
-if not defined SYNC (
-  echo [错误] 未找到项目根目录的同步脚本，请将本文件保留在项目的 本地版 文件夹内运行。
-  pause
-  exit /b 1
+rem ASCII-only launcher for the repository sync helper.
+if not exist "%~dp0..\tools\sync_repo.py" goto :no_dir
+cd /d "%~dp0.."
+
+set "PYTHON="
+python --version >nul 2>nul
+if not errorlevel 1 set "PYTHON=python"
+if not defined PYTHON (
+  py -3 --version >nul 2>nul
+  if not errorlevel 1 set "PYTHON=py -3"
 )
-call "%SYNC%" %*
+if not defined PYTHON goto :no_python
+
+set "PYTHONUTF8=1"
+%PYTHON% "tools\sync_repo.py" %*
+set "RC=%ERRORLEVEL%"
+if not defined NO_PAUSE pause
+exit /b %RC%
+
+:no_dir
+echo.
+echo [ERROR] Keep this file inside the project's local edition folder.
+pause
+exit /b 1
+
+:no_python
+echo.
+echo [ERROR] Python 3 was not found. Install Python 3 and check "Add Python to PATH".
+pause
+exit /b 1

@@ -1,31 +1,39 @@
 @echo off
-chcp 65001 >nul
 setlocal EnableExtensions
 
-set "APP_DIR="
-if exist "%~dp0tools\fetch_data.py" set "APP_DIR=%~dp0"
-if not defined APP_DIR if exist "%~dp0本地版\tools\fetch_data.py" set "APP_DIR=%~dp0本地版"
-if not defined APP_DIR if exist "%~dp0..\本地版\tools\fetch_data.py" set "APP_DIR=%~dp0..\本地版"
-if not defined APP_DIR (
-  echo [错误] 未找到本地版目录，请将本文件保留在项目的 本地版 文件夹内运行。
-  pause
-  exit /b 1
-)
-if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
-cd /d "%APP_DIR%"
+rem ASCII-only launcher: fetch_data.py prints the Chinese progress and summary.
+if not exist "%~dp0tools\fetch_data.py" goto :no_dir
+cd /d "%~dp0"
 
-where python >nul 2>nul
-if errorlevel 1 (
-  echo [错误] 未找到 Python，请先安装 Python 3。
-  pause
-  exit /b 1
+set "PYTHON="
+python --version >nul 2>nul
+if not errorlevel 1 set "PYTHON=python"
+if not defined PYTHON (
+  py -3 --version >nul 2>nul
+  if not errorlevel 1 set "PYTHON=py -3"
 )
-echo 正在获取最新套餐数据...
-python "%APP_DIR%\tools\fetch_data.py" --fresh
-if errorlevel 1 (
-  echo 获取最新套餐数据失败，已保留之前的数据。
-  pause
-  exit /b 1
-)
-echo 套餐数据已更新。
+if not defined PYTHON goto :no_python
+
+set "PYTHONUTF8=1"
+%PYTHON% "%~dp0tools\fetch_data.py" --fresh
+if errorlevel 1 goto :failed
+if not defined NO_PAUSE pause
+exit /b 0
+
+:failed
+echo.
+echo [ERROR] Update failed. Previous data was kept.
+if not defined NO_PAUSE pause
+exit /b 1
+
+:no_dir
+echo.
+echo [ERROR] Keep this file inside the local edition folder next to server.py.
 pause
+exit /b 1
+
+:no_python
+echo.
+echo [ERROR] Python 3 was not found. Install Python 3 and check "Add Python to PATH".
+pause
+exit /b 1
