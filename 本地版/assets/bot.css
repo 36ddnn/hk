@@ -535,6 +535,9 @@ body.bot-page {
 }
 
 .bot-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 40px;
   margin-top: var(--space-3);
   padding: 0 var(--space-4);
@@ -544,6 +547,7 @@ body.bot-page {
   color: #ffffff;
   font-size: var(--fs-sm);
   font-weight: 600;
+  text-decoration: none;
   transition: background-color 0.15s ease;
 }
 

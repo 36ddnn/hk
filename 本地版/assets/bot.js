@@ -325,6 +325,14 @@
       });
       bot.extra.appendChild(action);
     }
+    if (response.action === 'query') {
+      var queryLink = document.createElement('a');
+      queryLink.className = 'bot-action';
+      queryLink.href = 'query.html';
+      queryLink.target = '_top';
+      queryLink.textContent = '查询订单';
+      bot.extra.appendChild(queryLink);
+    }
     if (response.showQr) {
       var qr = div('bot-qr');
       var img = document.createElement('img');
@@ -467,4 +475,12 @@
     reset: resetConversation,
     isBusy: function () { return busy; }
   };
+
+  var initialText = '';
+  try {
+    initialText = (new URLSearchParams(window.location.search).get('text') || '').trim();
+  } catch (error) {
+    initialText = '';
+  }
+  if (initialText) sendMessage(initialText);
 }());

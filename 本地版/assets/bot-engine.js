@@ -14,9 +14,10 @@
   var QUESTIONS = [
     '30岁，石家庄，有什么卡？',
     '广东深圳能发货吗？',
-    '29元 192G 广电青芜卡2.0 怎么样？',
+    '29元 192G 这个广电卡怎么样？',
     '低月租、大流量有哪些选择？',
-    '山东宽带、天津地区的可选套餐。',
+    '山东可以办理哪些宽带？',
+    '下单后怎么查询订单？',
     '号卡下单注意事项。'
   ];
   var NOTICE = '请确保填写内容真实有效，地址需要按照要求填写（写到门牌号，没有门牌号可以虚构，前面写清楚即可，不允许写包含学校、驿站、门口等模糊地址）。下单后需尽快联系客服跟进订单状态，可以关注微信公众号：无忧易连，发送转人工接入人工服务，接入后发送自己的下单信息并注明已下单即可。';
@@ -197,6 +198,28 @@
     return sortByCategory(matches.sort(function (a, b) { return (b.sales || 0) - (a.sales || 0); }));
   }
 
+  function findBySpec(packages, text) {
+    var query = plain(text);
+    if (!/怎么样|如何|好不好|值不值|值得|介绍一下|介绍下|详情|详细|什么情况/.test(query)) return [];
+    var priceMatch = query.match(/(\d+(?:\.\d+)?)\s*元/);
+    var dataMatch = query.match(/(\d+)\s*(?:g|gb)/i);
+    if (!priceMatch || !dataMatch) return [];
+    var price = parseFloat(priceMatch[1]);
+    var volume = parseInt(dataMatch[1], 10);
+    var operator = '';
+    ['移动', '联通', '电信', '广电', '飞利猫'].forEach(function (name) {
+      if (!operator && query.indexOf(name) >= 0) operator = name;
+    });
+    if (!operator && !/卡|套餐|wifi|宽带/i.test(query)) return [];
+    var matches = packages.filter(function (item) {
+      return item.priceUnit === '/月' &&
+        toNumber(item.price) === price &&
+        trafficValue(item) === volume &&
+        (!operator || item.operator === operator);
+    });
+    return matches.sort(function (a, b) { return (b.sales || 0) - (a.sales || 0); });
+  }
+
   function regionLabel(locations) {
     return locations.map(function (loc) { return loc.city || loc.province; }).join('、');
   }
@@ -296,6 +319,13 @@
       if (/注意事项|下单.*注意|注意.*什么|下单须知|办理须知|怎么下单|如何下单|下单流程|怎么办理|如何办理|办理流程/.test(text)) {
         return { kind: 'notes', text: NOTICE };
       }
+      if (/查询订单|订单查询|查订单|订单状态|订单进度|怎么查.*订单|如何查.*订单/.test(text)) {
+        return {
+          kind: 'query',
+          text: '可点击下方「查询订单」，选择对应平台查询订单状态；也可以联系人工客服协助查询。',
+          action: 'query'
+        };
+      }
 
       var matches = findProducts(packages, text);
       if (matches.length) {
@@ -304,6 +334,16 @@
           text: matches.length === 1 ? '找到这款套餐：' : '找到这几款相关套餐：',
           packages: matches.slice(0, 3),
           allPackages: matches.slice(),
+          disclaimer: true
+        };
+      }
+      var specMatches = findBySpec(packages, text);
+      if (specMatches.length) {
+        return {
+          kind: 'recommend',
+          text: '找到这几款相关套餐：',
+          packages: specMatches.slice(0, 3),
+          allPackages: sortByCategory(specMatches),
           disclaimer: true
         };
       }
