@@ -253,6 +253,33 @@ body.bot-page {
   gap: var(--space-2);
 }
 
+.bot-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.bot-more:hover {
+  background: var(--surface-2);
+}
+
+.bot-more .icon {
+  width: 16px;
+  height: 16px;
+}
+
 .bot-card {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);

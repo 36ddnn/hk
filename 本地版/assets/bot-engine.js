@@ -188,7 +188,7 @@
       return matchLocation(item, loc, rules);
     }
 
-    function pickRanked(pool, locations, intent) {
+    function rankPool(pool, locations, intent) {
       var sorted = pool.slice();
       var ranked;
       if (intent.highTraffic) {
@@ -207,6 +207,10 @@
       var hasLocation = locations.length > 0 && !(locations.length === 1 && locations[0].province === '全国');
       if (hasLocation) sorted.sort(ranked);
       else sorted.sort(function (a, b) { return coverage(b) - coverage(a) || ranked(a, b); });
+      return sorted;
+    }
+
+    function pickRanked(sorted, locations) {
       var top = [];
       var used = {};
       var titles = {};
@@ -225,6 +229,12 @@
       }
       for (var i = 0; i < sorted.length && top.length < 3; i += 1) add(sorted[i]);
       return top;
+    }
+
+    function withTopFirst(sorted, top) {
+      var used = {};
+      top.forEach(function (item) { used[item.id] = true; });
+      return top.concat(sorted.filter(function (item) { return !used[item.id]; }));
     }
 
     function humanResult() {
@@ -264,6 +274,7 @@
           kind: 'recommend',
           text: matches.length === 1 ? '找到这款套餐：' : '找到这几款相关套餐：',
           packages: matches.slice(0, 3),
+          allPackages: matches.slice(),
           disclaimer: true
         };
       }
@@ -317,7 +328,8 @@
       }
 
       if (!pool.length) return noResult();
-      var top = pickRanked(pool, locations, intent);
+      var ranked = rankPool(pool, locations, intent);
+      var top = pickRanked(ranked, locations);
       var labels = [];
       if (age != null) labels.push(age + '岁');
       if (locations.length) labels.push(regionLabel(locations));
@@ -331,6 +343,7 @@
         kind: 'recommend',
         text: '按 ' + labels.join('、') + ' 筛选，共 ' + pool.length + ' 个可选；先看这几个：',
         packages: top,
+        allPackages: withTopFirst(ranked, top),
         disclaimer: true
       };
     }

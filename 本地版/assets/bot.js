@@ -29,6 +29,9 @@
   var LINK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M7 17 17 7M9 7h8v8"></path>' +
     '</svg>';
+  var MORE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M6 9l6 6 6-6"></path>' +
+    '</svg>';
 
   function div(className) {
     var node = document.createElement('div');
@@ -187,6 +190,21 @@
         cards.appendChild(buildCard(item));
       });
       bot.extra.appendChild(cards);
+      var allPackages = Array.isArray(response.allPackages) ? response.allPackages : response.packages;
+      if (allPackages.length > response.packages.length) {
+        var more = document.createElement('button');
+        more.className = 'bot-more';
+        more.type = 'button';
+        more.textContent = '查看更多';
+        more.insertAdjacentHTML('beforeend', MORE_ICON);
+        more.addEventListener('click', function () {
+          allPackages.slice(response.packages.length).forEach(function (item) {
+            cards.appendChild(buildCard(item));
+          });
+          more.remove();
+        });
+        bot.extra.appendChild(more);
+      }
     }
     if (response.action === 'human') {
       var action = document.createElement('button');
