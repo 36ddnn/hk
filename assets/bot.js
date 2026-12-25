@@ -13,11 +13,15 @@
     send: document.getElementById('botSend'),
     fresh: document.getElementById('botNew'),
     close: document.getElementById('botClose'),
-    back: document.getElementById('botBack')
+    back: document.getElementById('botBack'),
+    topBar: document.getElementById('botTopBar')
   };
 
   var busy = false;
   var generation = 0;
+  var moreUnlocked = false;
+  var moreAnchor = null;
+  var moreThreshold = Infinity;
 
   var BOT_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<rect x="4" y="7" width="16" height="12" rx="4"></rect>' +
@@ -187,6 +191,17 @@
     els.main.scrollTop = els.main.scrollHeight;
   }
 
+  function updateTopBar() {
+    var show = moreUnlocked && moreAnchor !== null &&
+      els.main.scrollTop - moreAnchor >= moreThreshold;
+    els.topBar.hidden = !show;
+  }
+
+  function backToThreadTop() {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    els.main.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   function appendExtras(bot, response) {
     if (response.links && response.links.length) {
       var links = div('bot-links');
@@ -227,6 +242,13 @@
             cards.appendChild(buildCard(item));
           });
           more.remove();
+          moreUnlocked = true;
+          moreAnchor = els.main.scrollTop;
+          var room = els.main.scrollHeight - els.main.clientHeight - moreAnchor;
+          moreThreshold = room > 0
+            ? Math.min(room, Math.min(160, Math.max(24, Math.floor(room / 2))))
+            : Infinity;
+          updateTopBar();
         });
         bot.extra.appendChild(more);
       }
@@ -323,6 +345,10 @@
     els.send.disabled = false;
     autosize();
     els.main.scrollTop = 0;
+    moreUnlocked = false;
+    moreAnchor = null;
+    moreThreshold = Infinity;
+    els.topBar.hidden = true;
     els.input.focus();
   }
 
@@ -360,6 +386,8 @@
     }
   });
   els.fresh.addEventListener('click', resetConversation);
+  els.topBar.addEventListener('click', backToThreadTop);
+  els.main.addEventListener('scroll', updateTopBar, { passive: true });
   autosize();
   els.input.focus();
 
