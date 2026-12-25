@@ -361,6 +361,7 @@
     els.input.value = '';
     autosize();
     els.welcome.hidden = true;
+    els.questions.hidden = true;
     appendUser(text);
     scrollBottom();
     busy = true;
@@ -396,6 +397,7 @@
     engine.reset();
     els.thread.innerHTML = '';
     els.welcome.hidden = false;
+    els.questions.hidden = false;
     els.input.value = '';
     els.input.removeAttribute('aria-busy');
     els.send.disabled = false;
