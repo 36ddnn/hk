@@ -15,6 +15,7 @@ import concurrent.futures
 import datetime
 import html
 import json
+import random
 import re
 import ssl
 import sys
@@ -647,6 +648,27 @@ def download_image(item):
 # Main
 # --------------------------------------------------------------------------
 
+def randomize_source_order(items):
+    """按分类随机混排 172 号卡与翼卡云，飞利猫（随身WiFi）保持原顺序并放在末尾。"""
+    keep_last = [item for item in items if item.get("sourceName") == "飞利猫"]
+    groups = {}
+    order = []
+    for item in items:
+        if item.get("sourceName") == "飞利猫":
+            continue
+        category = item.get("category") or ""
+        if category not in groups:
+            groups[category] = []
+            order.append(category)
+        groups[category].append(item)
+    mixed = []
+    for category in order:
+        group = groups[category]
+        random.shuffle(group)
+        mixed.extend(group)
+    return mixed + keep_last
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache-dir", default=str(ROOT / "_cache"))
@@ -691,6 +713,7 @@ def main():
     for item in items:
         item["title"] = item.pop("name")
         item["sales"] = item.pop("sold")
+    items = randomize_source_order(items)
 
     do_images = args.download_images
     if not do_images:
