@@ -34,6 +34,22 @@
     return toNumber(item.generalTraffic) + toNumber(item.targetTraffic);
   }
 
+  function displayCategory(item) {
+    if (item && (item.offline || (Array.isArray(item.categories) && item.categories.indexOf('线下卡') >= 0))) {
+      return '线下卡';
+    }
+    return item && item.category ? item.category : '';
+  }
+
+  function categoryRank(item) {
+    var value = CATEGORY_ORDER[displayCategory(item)];
+    return value == null ? 9 : value;
+  }
+
+  function sortByCategory(items) {
+    return items.slice().sort(function (a, b) { return categoryRank(a) - categoryRank(b); });
+  }
+
   function coverage(item) {
     var provinces = item.provinces || [];
     return provinces.indexOf('全国') >= 0 ? 99 : provinces.length;
@@ -177,7 +193,7 @@
       }
       if (name.length === best) matches.push(item);
     });
-    return matches.sort(function (a, b) { return (b.sales || 0) - (a.sales || 0); });
+    return sortByCategory(matches.sort(function (a, b) { return (b.sales || 0) - (a.sales || 0); }));
   }
 
   function regionLabel(locations) {
@@ -204,15 +220,13 @@
         ranked = function (a, b) { return trafficValue(b) - trafficValue(a) || (b.sales || 0) - (a.sales || 0); };
       } else {
         ranked = function (a, b) {
-          var ca = CATEGORY_ORDER[a.category] == null ? 9 : CATEGORY_ORDER[a.category];
-          var cb = CATEGORY_ORDER[b.category] == null ? 9 : CATEGORY_ORDER[b.category];
-          return ca - cb || (b.sales || 0) - (a.sales || 0);
+          return categoryRank(a) - categoryRank(b) || (b.sales || 0) - (a.sales || 0);
         };
       }
       var hasLocation = locations.length > 0 && !(locations.length === 1 && locations[0].province === '全国');
       if (hasLocation) sorted.sort(ranked);
       else sorted.sort(function (a, b) { return coverage(b) - coverage(a) || ranked(a, b); });
-      return sorted;
+      return sortByCategory(sorted);
     }
 
     function pickRanked(sorted, locations) {
@@ -311,7 +325,9 @@
       if (all) intent.categories = [];
 
       var pool = packages.filter(function (item) {
-        if (intent.categories.length && intent.categories.indexOf(item.category) < 0) return false;
+        if (intent.categories.length && !intent.categories.some(function (category) {
+          return category === '号卡' ? item.category === '号卡' : displayCategory(item) === category;
+        })) return false;
         if (intent.operator && item.operator !== intent.operator) return false;
         if (locations.length && !locations.some(function (loc) { return locationMatches(item, loc); })) return false;
         if (!ageAllows(item, age)) return false;
@@ -344,6 +360,7 @@
       if (!pool.length) return noResult();
       var ranked = rankPool(pool, locations, intent);
       var top = pickRanked(ranked, locations);
+      top = sortByCategory(top);
       var labels = [];
       if (age != null) labels.push(age + '岁');
       if (locations.length) labels.push(regionLabel(locations));
@@ -357,7 +374,7 @@
         kind: 'recommend',
         text: '按 ' + labels.join('、') + ' 筛选，共 ' + pool.length + ' 个可选；先看这几个：',
         packages: top,
-        allPackages: withTopFirst(ranked, top),
+        allPackages: sortByCategory(withTopFirst(ranked, top)),
         disclaimer: true
       };
     }

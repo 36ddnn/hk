@@ -226,32 +226,75 @@
     }
     if (response.packages && response.packages.length) {
       var cards = div('bot-cards');
-      response.packages.forEach(function (item) {
-        cards.appendChild(buildCard(item));
-      });
-      bot.extra.appendChild(cards);
       var allPackages = Array.isArray(response.allPackages) ? response.allPackages : response.packages;
-      if (allPackages.length > response.packages.length) {
-        var more = document.createElement('button');
-        more.className = 'bot-more';
-        more.type = 'button';
-        more.textContent = '查看更多';
-        more.insertAdjacentHTML('beforeend', MORE_ICON);
-        more.addEventListener('click', function () {
-          allPackages.slice(response.packages.length).forEach(function (item) {
-            cards.appendChild(buildCard(item));
-          });
-          more.remove();
-          moreUnlocked = true;
-          moreAnchor = els.main.scrollTop;
-          var room = els.main.scrollHeight - els.main.clientHeight - moreAnchor;
-          moreThreshold = room > 0
-            ? Math.min(room, Math.min(160, Math.max(24, Math.floor(room / 2))))
-            : Infinity;
-          updateTopBar();
-        });
-        bot.extra.appendChild(more);
+      var categoryOrder = ['号卡', '线下卡', '宽带', '随身WiFi'];
+      var present = categoryOrder.filter(function (group) {
+        return allPackages.some(function (item) { return resultCategory(item) === group; });
+      });
+      var activeCategory = '全部';
+      var expanded = false;
+      var categoryButtons = [];
+      var more = document.createElement('button');
+      more.className = 'bot-more';
+      more.type = 'button';
+      more.textContent = '查看更多';
+      more.insertAdjacentHTML('beforeend', MORE_ICON);
+
+      function itemsFor(category) {
+        if (category === '全部') return allPackages;
+        return allPackages.filter(function (item) { return resultCategory(item) === category; });
       }
+
+      function renderCards() {
+        var items = itemsFor(activeCategory);
+        cards.innerHTML = '';
+        items.slice(0, expanded ? items.length : 3).forEach(function (item) {
+          cards.appendChild(buildCard(item));
+        });
+        more.hidden = expanded || items.length <= 3;
+      }
+
+      if (present.length > 1) {
+        var categories = div('tabs bot-cats');
+        categories.setAttribute('role', 'group');
+        categories.setAttribute('aria-label', '套餐分类');
+        ['全部'].concat(present).forEach(function (category) {
+          var button = document.createElement('button');
+          button.className = 'tab';
+          button.type = 'button';
+          button.textContent = category;
+          button.setAttribute('aria-pressed', category === activeCategory ? 'true' : 'false');
+          button.addEventListener('click', function () {
+            activeCategory = category;
+            expanded = false;
+            moreUnlocked = false;
+            moreAnchor = null;
+            moreThreshold = Infinity;
+            categoryButtons.forEach(function (other) {
+              other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+            });
+            renderCards();
+            updateTopBar();
+          });
+          categoryButtons.push(button);
+          categories.appendChild(button);
+        });
+        bot.extra.appendChild(categories);
+      }
+      bot.extra.appendChild(cards);
+      more.addEventListener('click', function () {
+        expanded = true;
+        renderCards();
+        moreUnlocked = true;
+        moreAnchor = els.main.scrollTop;
+        var room = els.main.scrollHeight - els.main.clientHeight - moreAnchor;
+        moreThreshold = room > 0
+          ? Math.min(room, Math.min(160, Math.max(24, Math.floor(room / 2))))
+          : Infinity;
+        updateTopBar();
+      });
+      bot.extra.appendChild(more);
+      renderCards();
     }
     if (response.action === 'human') {
       var action = document.createElement('button');
@@ -275,6 +318,13 @@
       bot.extra.appendChild(qr);
     }
     scrollBottom();
+  }
+
+  function resultCategory(item) {
+    if (item && (item.offline || (Array.isArray(item.categories) && item.categories.indexOf('线下卡') >= 0))) {
+      return '线下卡';
+    }
+    return item && item.category ? item.category : '';
   }
 
   async function typeReply(bot, text, token) {
