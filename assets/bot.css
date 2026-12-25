@@ -280,6 +280,45 @@ body.bot-page {
   height: 16px;
 }
 
+.bot-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bot-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bot-link:hover {
+  background: var(--surface-2);
+  color: var(--accent-strong);
+}
+
+.bot-link .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.bot-link:hover .icon {
+  color: var(--accent);
+}
+
 .bot-card {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);

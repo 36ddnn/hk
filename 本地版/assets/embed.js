@@ -68,6 +68,9 @@
   });
 
   var params = readParams();
+  var register = Boolean(params && params.kind === 'register');
+  var heading = document.getElementById('embedHeading');
+  if (heading) heading.textContent = register ? '平台注册' : '套餐办理';
   var rawUrl = params && typeof params.url === 'string' ? params.url.trim() : '';
   var url = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
 
@@ -78,9 +81,9 @@
   }
 
   var title = params && typeof params.title === 'string' ? params.title.trim() : '';
-  if (title) document.title = title + ' · 号卡精选';
-  els.frame.title = title ? '办理页面：' + title : '办理页面';
+  if (title) document.title = (register ? title + '注册' : title) + ' · 号卡精选';
+  els.frame.title = title ? (register ? '注册页面：' : '办理页面：') + title : (register ? '平台注册' : '办理页面');
   els.frame.src = url;
 
-  openDialog(els.noticeDialog);
+  if (!register) openDialog(els.noticeDialog);
 })();

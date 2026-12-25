@@ -45,13 +45,17 @@
     });
   }
 
+  function embedUrl(params) {
+    return 'order.html?data=' + encodeURIComponent(JSON.stringify(params));
+  }
+
   function orderUrl(item) {
-    return 'order.html?data=' + encodeURIComponent(JSON.stringify({
+    return embedUrl({
       kind: 'order',
       id: item.id || '',
       title: item.title || '',
       url: item.link || ''
-    }));
+    });
   }
 
   function specsOf(item) {
@@ -184,6 +188,27 @@
   }
 
   function appendExtras(bot, response) {
+    if (response.links && response.links.length) {
+      var links = div('bot-links');
+      response.links.forEach(function (link) {
+        var anchor = document.createElement('a');
+        anchor.className = 'bot-link';
+        anchor.href = embedUrl({
+          kind: 'register',
+          id: link.key || '',
+          title: link.name || '',
+          url: link.url || ''
+        });
+        anchor.target = '_top';
+        anchor.setAttribute('aria-label', (link.name || '') + ' 注册入口');
+        var label = document.createElement('span');
+        label.textContent = link.name || '';
+        anchor.appendChild(label);
+        anchor.insertAdjacentHTML('beforeend', ARROW_ICON);
+        links.appendChild(anchor);
+      });
+      bot.extra.appendChild(links);
+    }
     if (response.packages && response.packages.length) {
       var cards = div('bot-cards');
       response.packages.forEach(function (item) {

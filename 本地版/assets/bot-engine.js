@@ -19,6 +19,11 @@
     '号卡下单注意事项。'
   ];
   var NOTICE = '请确保填写内容真实有效，地址需要按照要求填写（写到门牌号，没有门牌号可以虚构，前面写清楚即可，不允许写包含学校、驿站、门口等模糊地址）。下单后需尽快联系客服跟进订单状态，可以关注微信公众号：无忧易连，发送转人工接入人工服务，接入后发送自己的下单信息并注明已下单即可。';
+  var REGISTER_LINKS = [
+    { key: 'yikayun', name: '翼卡云', url: 'https://lingqu.87haoka.cn/r/000001' },
+    { key: '172', name: '172号卡', url: 'https://haoka.lot-ml.com/plugreg.html?agentid=352995' },
+    { key: 'feilimao', name: '飞利猫', url: 'https://sales.feilimao.cn/#/register_choose/29eb23a7c20c623b' }
+  ];
 
   function toNumber(value) {
     var m = String(value == null ? '' : value).match(/\d+(?:\.\d+)?/);
@@ -263,6 +268,15 @@
       if (/更新时间|更新到|什么时候更新|数据.*时间|数据.*日期|几点|日期|时间[?？]?$/.test(text)) {
         var updated = (data && data.generatedAt) || '未知';
         return { kind: 'text', text: '套餐数据更新于 ' + updated + '。当前为本地部署小模型，时间显示的是上次知识库更新时间，不是实际时间。' };
+      }
+      if (/推卡|卖卡|招代理|做代理|当代理|成为代理|代理商|代理加盟|加盟|代理注册|注册代理|代理后台|分销|推广|怎么登录|如何登录|哪里登录|在哪登录|登录后台|后台登录|后台是什么|后台在哪|后台入口|后台怎么|注册后台|后台注册|想注册|我要注册|如何注册|怎么注册|注册链接|注册入口|注册账号|登录入口/.test(text)) {
+        return {
+          kind: 'register',
+          text: '可以通过以下入口注册成为代理：',
+          links: REGISTER_LINKS.map(function (item) {
+            return { key: item.key, name: item.name, url: item.url };
+          })
+        };
       }
       if (/注意事项|下单.*注意|注意.*什么|下单须知|办理须知|怎么下单|如何下单|下单流程|怎么办理|如何办理|办理流程/.test(text)) {
         return { kind: 'notes', text: NOTICE };
