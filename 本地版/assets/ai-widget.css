@@ -1,0 +1,116 @@
+/* WUYOU BOT floating assistant */
+.ai-widget {
+  --radius-panel: 16px;
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 70;
+  width: 56px;
+  height: 56px;
+}
+
+.ai-fab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--hero-bg);
+  color: var(--accent-on-dark);
+  box-shadow: 0 8px 24px rgba(17, 19, 23, 0.24);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.ai-fab:hover {
+  background: #1f242c;
+  transform: translateY(-2px);
+}
+
+.ai-widget.is-open .ai-fab {
+  cursor: pointer;
+  transform: none;
+}
+
+.ai-widget.is-dragging .ai-fab {
+  cursor: grabbing;
+  transition: none;
+}
+
+.ai-fab .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.ai-panel {
+  display: none;
+  position: absolute;
+  right: calc(100% + var(--space-4));
+  bottom: 0;
+  width: 400px;
+  height: min(640px, calc(100vh - var(--space-6)));
+  height: min(640px, calc(100dvh - var(--space-6)));
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgba(21, 23, 26, 0.24);
+}
+
+.ai-widget.is-open .ai-panel {
+  display: block;
+}
+
+.ai-panel iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--surface);
+}
+
+.ai-tip {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .ai-tip {
+    position: absolute;
+    right: calc(100% + var(--space-3));
+    bottom: var(--space-2);
+    display: block;
+    width: max-content;
+    max-width: min(240px, calc(100vw - 96px));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 8px 24px rgba(21, 23, 26, 0.2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+  }
+
+  .ai-tip.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fab,
+  .ai-tip {
+    transition: none;
+  }
+}

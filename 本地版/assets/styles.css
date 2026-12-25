@@ -1285,3 +1285,8 @@ img {
     transform: none;
   }
 }
+
+/* The hero now hands the primary action to the floating AI assistant. */
+.hero__copy > :last-child {
+  margin-bottom: 0;
+}

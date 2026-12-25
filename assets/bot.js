@@ -1,0 +1,329 @@
+(function () {
+  'use strict';
+
+  var DATA = window.__PACKAGE_DATA__ || { packages: [], generatedAt: '' };
+  var engine = window.WUYOU_BOT.create(DATA);
+  var els = {
+    main: document.getElementById('botMain'),
+    welcome: document.getElementById('botWelcome'),
+    questions: document.getElementById('botQuestions'),
+    thread: document.getElementById('botThread'),
+    form: document.getElementById('botForm'),
+    input: document.getElementById('botInput'),
+    send: document.getElementById('botSend'),
+    fresh: document.getElementById('botNew'),
+    close: document.getElementById('botClose'),
+    back: document.getElementById('botBack')
+  };
+
+  var busy = false;
+  var generation = 0;
+
+  var BOT_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="4" y="7" width="16" height="12" rx="4"></rect>' +
+    '<path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 12v3M22 12v3"></path>' +
+    '</svg>';
+  var ARROW_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M5 12h14M13 6l6 6-6 6"></path>' +
+    '</svg>';
+  var LINK_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M7 17 17 7M9 7h8v8"></path>' +
+    '</svg>';
+
+  function div(className) {
+    var node = document.createElement('div');
+    if (className) node.className = className;
+    return node;
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      window.setTimeout(resolve, ms);
+    });
+  }
+
+  function orderUrl(item) {
+    return 'order.html?data=' + encodeURIComponent(JSON.stringify({
+      kind: 'order',
+      id: item.id || '',
+      title: item.title || '',
+      url: item.link || ''
+    }));
+  }
+
+  function specsOf(item) {
+    var specs = [];
+    if (item.category === '随身WiFi') {
+      if (item.deviceType) specs.push(['设备', item.deviceType]);
+      return specs;
+    }
+    if (item.category === '宽带') {
+      if (item.speed) specs.push(['速率', item.speed]);
+      if (item.generalTraffic) specs.push(['流量', item.generalTraffic]);
+      if (item.callMinutes) specs.push(['通话', item.callMinutes]);
+      return specs;
+    }
+    if (item.generalTraffic) specs.push(['通用', item.generalTraffic]);
+    if (item.targetTraffic) specs.push(['定向', item.targetTraffic]);
+    if (item.callMinutes) specs.push(['通话', item.callMinutes]);
+    return specs;
+  }
+
+  function buildCard(item) {
+    var card = document.createElement('article');
+    card.className = 'bot-card';
+
+    var media = div('bot-card__media');
+    if (item.image) {
+      var img = document.createElement('img');
+      img.src = item.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      media.appendChild(img);
+    }
+    card.appendChild(media);
+
+    var body = div('bot-card__body');
+    var title = div('bot-card__title');
+    title.textContent = item.title || '';
+    body.appendChild(title);
+
+    var metaBits = [];
+    if (item.category) metaBits.push(item.category);
+    if (item.operator) metaBits.push(item.operator);
+    if (item.ageLimit) metaBits.push(item.ageLimit);
+    if (metaBits.length) {
+      var meta = div('bot-card__meta');
+      meta.textContent = metaBits.join(' · ');
+      body.appendChild(meta);
+    }
+
+    var row = div('bot-card__row');
+    var price = div('bot-card__price');
+    var priceNumber = document.createElement('span');
+    priceNumber.textContent = String(item.price == null ? '' : item.price);
+    price.appendChild(priceNumber);
+    var unit = document.createElement('small');
+    unit.textContent = item.priceUnit ? ' 元' + item.priceUnit : ' 元';
+    price.appendChild(unit);
+    row.appendChild(price);
+
+    var link = document.createElement('a');
+    link.className = 'bot-card__link';
+    link.href = orderUrl(item);
+    link.target = '_top';
+    link.textContent = '查看详情';
+    link.insertAdjacentHTML('beforeend', LINK_ICON);
+    row.appendChild(link);
+    body.appendChild(row);
+
+    var specs = specsOf(item);
+    if (specs.length) {
+      var specRow = div('bot-card__specs');
+      specs.forEach(function (pair) {
+        var part = document.createElement('span');
+        part.appendChild(document.createTextNode(pair[0] + ' '));
+        var strong = document.createElement('b');
+        strong.textContent = pair[1];
+        part.appendChild(strong);
+        specRow.appendChild(part);
+      });
+      body.appendChild(specRow);
+    }
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function buildQuestions() {
+    engine.questions.forEach(function (question) {
+      var button = document.createElement('button');
+      button.className = 'bot-question';
+      button.type = 'button';
+      var text = document.createElement('span');
+      text.textContent = question;
+      button.appendChild(text);
+      button.insertAdjacentHTML('beforeend', ARROW_ICON);
+      button.addEventListener('click', function () {
+        if (busy) return;
+        sendMessage(question);
+      });
+      els.questions.appendChild(button);
+    });
+  }
+
+  function appendUser(text) {
+    var row = div('bot-msg bot-msg--user');
+    var bubble = div('bot-msg__bubble');
+    bubble.textContent = text;
+    row.appendChild(bubble);
+    els.thread.appendChild(row);
+  }
+
+  function appendBotShell() {
+    var row = div('bot-msg bot-msg--bot');
+    var avatar = div('bot-avatar');
+    avatar.innerHTML = BOT_ICON;
+    row.appendChild(avatar);
+    var body = div('bot-msg__body');
+    var text = div('bot-msg__text');
+    var extra = div('bot-msg__extra');
+    body.appendChild(text);
+    body.appendChild(extra);
+    row.appendChild(body);
+    els.thread.appendChild(row);
+    return { text: text, extra: extra };
+  }
+
+  function scrollBottom() {
+    els.main.scrollTop = els.main.scrollHeight;
+  }
+
+  function appendExtras(bot, response) {
+    if (response.packages && response.packages.length) {
+      var cards = div('bot-cards');
+      response.packages.forEach(function (item) {
+        cards.appendChild(buildCard(item));
+      });
+      bot.extra.appendChild(cards);
+    }
+    if (response.action === 'human') {
+      var action = document.createElement('button');
+      action.className = 'bot-action';
+      action.type = 'button';
+      action.textContent = '联系人工客服';
+      action.addEventListener('click', function () {
+        if (busy) return;
+        sendMessage('转人工');
+      });
+      bot.extra.appendChild(action);
+    }
+    if (response.showQr) {
+      var qr = div('bot-qr');
+      var img = document.createElement('img');
+      img.className = 'bot-qr__img';
+      img.src = 'assets/img/wechat-qr.jpg';
+      img.alt = '无忧易连公众号二维码';
+      img.loading = 'lazy';
+      qr.appendChild(img);
+      bot.extra.appendChild(qr);
+    }
+    scrollBottom();
+  }
+
+  async function typeReply(bot, text, token) {
+    bot.text.textContent = '';
+    var characters = Array.from(text || '');
+    var textNode = document.createTextNode('');
+    var cursor = document.createElement('span');
+    cursor.className = 'bot-cursor';
+    cursor.setAttribute('aria-hidden', 'true');
+    bot.text.appendChild(textNode);
+    bot.text.appendChild(cursor);
+
+    for (var i = 0; i < characters.length; i += 1) {
+      textNode.nodeValue += characters[i];
+      if (i % 3 === 0) scrollBottom();
+      var pause = /[，。；：！？\n]/.test(characters[i]) ? 110 : 22;
+      await sleep(pause);
+      if (token !== generation) return false;
+    }
+    cursor.remove();
+    scrollBottom();
+    return true;
+  }
+
+  async function sendMessage(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text || busy) return false;
+    els.input.value = '';
+    autosize();
+    els.welcome.hidden = true;
+    appendUser(text);
+    scrollBottom();
+    busy = true;
+    els.send.disabled = true;
+    els.input.setAttribute('aria-busy', 'true');
+
+    var token = generation;
+    var response = engine.reply(text);
+    var bot = appendBotShell();
+
+    bot.text.appendChild(document.createTextNode('思考中'));
+    var dots = document.createElement('span');
+    dots.className = 'bot-thinking-dots';
+    dots.textContent = '···';
+    dots.setAttribute('aria-hidden', 'true');
+    bot.text.appendChild(dots);
+    scrollBottom();
+    await sleep(760);
+    if (token !== generation) return false;
+    dots.remove();
+    var completed = await typeReply(bot, response.text || '', token);
+    if (!completed || token !== generation) return false;
+    appendExtras(bot, response);
+    busy = false;
+    els.send.disabled = false;
+    els.input.removeAttribute('aria-busy');
+    return true;
+  }
+
+  function resetConversation() {
+    generation += 1;
+    busy = false;
+    engine.reset();
+    els.thread.innerHTML = '';
+    els.welcome.hidden = false;
+    els.input.value = '';
+    els.input.removeAttribute('aria-busy');
+    els.send.disabled = false;
+    autosize();
+    els.main.scrollTop = 0;
+    els.input.focus();
+  }
+
+  function autosize() {
+    els.input.style.height = 'auto';
+    var next = Math.min(els.input.scrollHeight, 96);
+    els.input.style.height = Math.max(next, 40) + 'px';
+  }
+
+  function bindEmbeddedClose() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('embed') === '1' && window.parent !== window) {
+      els.close.hidden = false;
+      els.close.addEventListener('click', function () {
+        window.parent.postMessage({ type: 'wuyou-bot-close' }, window.location.origin);
+      });
+      return;
+    }
+    if (window.parent === window) {
+      els.back.hidden = false;
+    }
+  }
+
+  buildQuestions();
+  bindEmbeddedClose();
+  els.form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    sendMessage(els.input.value);
+  });
+  els.input.addEventListener('input', autosize);
+  els.input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendMessage(els.input.value);
+    }
+  });
+  els.fresh.addEventListener('click', resetConversation);
+  autosize();
+  els.input.focus();
+
+  window.__wuyouBot = {
+    engine: engine,
+    send: sendMessage,
+    reset: resetConversation,
+    isBusy: function () { return busy; }
+  };
+}());

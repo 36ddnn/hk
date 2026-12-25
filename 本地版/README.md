@@ -30,6 +30,6 @@ python tools/fetch_data.py --fresh
 - `更新套餐.bat`：不打开页面，手动刷新一次 `data/packages.js`。
 - `server.py`：本地静态文件服务，并在每次请求 `data/packages.js` 时刷新来源数据。
 - `tools/fetch_data.py`：三源数据采集、标准化和写出脚本；`--fresh` 忽略缓存，强制向三个来源重新查询。
-- `index.html`、`order.html`、`query.html`：与仓库版相同的页面入口。
-- `assets/`：与仓库版相同的脚本、样式和客服二维码。
+- `index.html`、`order.html`、`query.html`、`bot.html`：与仓库版相同的页面入口，其中 `bot.html` 是 WUYOU BOT 独立对话页，局部刷新数据后 AI 助手也会读取最新套餐。
+- `assets/`：与仓库版相同的脚本、样式和客服二维码，包含 `bot-engine.js`、`bot.js`、`bot.css`、`ai-widget.js`、`ai-widget.css`。
 - `data/packages.js`：套餐数据；通过本地服务访问首页时自动刷新。

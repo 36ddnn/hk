@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111317">
+  <meta name="color-scheme" content="light">
+  <title>WUYOU BOT 1.0｜无忧易连</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23111317'/%3E%3Cpath d='M6 9.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 9.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 14.5zM12 4v4M9 12h.01M15 12h.01' fill='none' stroke='%238ab4ff' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/bot.css">
+</head>
+<body class="bot-page">
+  <header class="bot-top">
+    <div class="bot-top__brand">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="7" width="16" height="12" rx="4"/>
+        <path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 12v3M22 12v3"/>
+      </svg>
+      <span>WUYOU BOT</span>
+      <span class="bot-top__ver">1.0</span>
+    </div>
+    <div class="bot-top__actions">
+      <a class="bot-top__btn" id="botBack" href="index.html" hidden>返回</a>
+      <button class="bot-top__btn" id="botNew" type="button">新对话</button>
+      <button class="bot-top__btn" id="botClose" type="button" hidden>收起</button>
+    </div>
+  </header>
+
+  <main class="bot-main" id="botMain">
+    <section class="bot-welcome" id="botWelcome">
+      <h1 class="bot-welcome__title">告诉我年龄和收货地，<br>帮你挑能办的卡。</h1>
+      <div class="bot-questions" id="botQuestions" aria-label="示例问题"></div>
+    </section>
+    <div class="bot-thread" id="botThread" role="log" aria-live="polite" aria-label="对话内容"></div>
+  </main>
+
+  <footer class="bot-composer">
+    <form class="composer" id="botForm" autocomplete="off">
+      <label class="sr-only" for="botInput">输入问题</label>
+      <textarea class="composer__input" id="botInput" rows="1" placeholder="输入年龄和收货地" enterkeyhint="send"></textarea>
+      <button class="composer__send" id="botSend" type="submit" aria-label="发送">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19V5M6 11l6-6 6 6"/>
+        </svg>
+      </button>
+    </form>
+    <p class="bot-footnote">最终结果以运营商审核为准。</p>
+  </footer>
+
+  <script src="data/packages.js"></script>
+  <script src="assets/bot-engine.js"></script>
+  <script src="assets/bot.js"></script>
+</body>
+</html>
