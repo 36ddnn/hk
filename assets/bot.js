@@ -450,6 +450,42 @@
     }
   }
 
+  function normalizeAreaName(value) {
+    var name = String(value || '').trim().replace(/\s+/g, ' ');
+    if (name.length > 2 && name.slice(-1) === '市') name = name.slice(0, -1);
+    if (name === '省直辖县级行政区划' || name === '自治区直辖县级行政区划') return '';
+    return name;
+  }
+
+  function detectArea() {
+    if (!window.fetch || !window.AbortController) return Promise.resolve('');
+    var controller = new AbortController();
+    var timer = window.setTimeout(function () {
+      controller.abort();
+    }, 4000);
+    return window.fetch('https://api.vore.top/api/IPdata', {
+      signal: controller.signal,
+      cache: 'no-store'
+    }).then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    }).then(function (data) {
+      var country = String((data.detail && data.detail.country_code) || '').toUpperCase();
+      if (country && country !== 'CN') return '';
+      return normalizeAreaName(
+        (data.adcode && data.adcode.c) ||
+        (data.detail && data.detail.city) ||
+        (data.ipdata && data.ipdata.info3) ||
+        (data.ipdata && data.ipdata.info2) ||
+        ''
+      );
+    }).catch(function () {
+      return '';
+    }).finally(function () {
+      window.clearTimeout(timer);
+    });
+  }
+
   buildQuestions();
   bindEmbeddedClose();
   els.form.addEventListener('submit', function (event) {
@@ -482,5 +518,13 @@
   } catch (error) {
     initialText = '';
   }
-  if (initialText) sendMessage(initialText);
+  if (initialText) {
+    if (initialText.indexOf('{area}') === -1) {
+      sendMessage(initialText);
+    } else {
+      detectArea().then(function (area) {
+        sendMessage(initialText.split('{area}').join(area || '全国'));
+      });
+    }
+  }
 }());
