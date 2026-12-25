@@ -36,6 +36,13 @@
   var MORE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M6 9l6 6 6-6"></path>' +
     '</svg>';
+  var CATEGORY_ICONS = {
+    '全部': '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect></svg>',
+    '号卡': '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v11a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"></path><path d="M14 3v4h4"></path><rect x="9" y="12" width="6" height="6" rx="1"></rect><path d="M12 12v6M9 15h6"></path></svg>',
+    '线下卡': '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"></path><path d="M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"></path><path d="M9 20v-6h6v6"></path></svg>',
+    '宽带': '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a15 15 0 0 1 18 0"></path><path d="M6 13a10 10 0 0 1 12 0"></path><path d="M9 17a5 5 0 0 1 6 0"></path><circle cx="12" cy="20" r="1"></circle></svg>',
+    '随身WiFi': '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="12" width="14" height="8" rx="2"></rect><path d="M8 16h.01M12 16h.01M16 16h.01"></path><path d="M12 12V8"></path><path d="M8.5 6.5a5 5 0 0 1 7 0"></path></svg>'
+  };
 
   function div(className) {
     var node = document.createElement('div');
@@ -261,14 +268,19 @@
       }
 
       if (present.length > 1) {
-        var categories = div('tabs bot-cats');
+        var categories = div('bot-cats');
+        categories.style.setProperty('--bot-cat-count', String(present.length + 1));
         categories.setAttribute('role', 'group');
         categories.setAttribute('aria-label', '套餐分类');
         ['全部'].concat(present).forEach(function (category) {
           var button = document.createElement('button');
-          button.className = 'tab';
+          button.className = 'bot-cat';
           button.type = 'button';
-          button.textContent = category;
+          button.insertAdjacentHTML('beforeend', CATEGORY_ICONS[category] || '');
+          var label = document.createElement('span');
+          label.className = 'bot-cat__label';
+          label.textContent = category;
+          button.appendChild(label);
           button.setAttribute('aria-pressed', category === activeCategory ? 'true' : 'false');
           button.addEventListener('click', function () {
             activeCategory = category;
