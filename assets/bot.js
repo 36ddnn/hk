@@ -49,6 +49,12 @@
     });
   }
 
+  function shouldAutoFocusInput() {
+    if (!window.matchMedia) return false;
+    return window.matchMedia('(pointer: fine)').matches &&
+      window.matchMedia('(hover: hover)').matches;
+  }
+
   function embedUrl(params) {
     return 'order.html?data=' + encodeURIComponent(JSON.stringify(params));
   }
@@ -399,7 +405,7 @@
     moreAnchor = null;
     moreThreshold = Infinity;
     els.topBar.hidden = true;
-    els.input.focus();
+    if (shouldAutoFocusInput()) els.input.focus();
   }
 
   function autosize() {
@@ -439,7 +445,7 @@
   els.topBar.addEventListener('click', backToThreadTop);
   els.main.addEventListener('scroll', updateTopBar, { passive: true });
   autosize();
-  els.input.focus();
+  if (shouldAutoFocusInput()) els.input.focus();
 
   window.__wuyouBot = {
     engine: engine,
