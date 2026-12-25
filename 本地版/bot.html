@@ -37,12 +37,12 @@
   <main class="bot-main" id="botMain">
     <section class="bot-welcome" id="botWelcome">
       <h1 class="bot-welcome__title">告诉我年龄和收货地，<br>帮你挑能办的卡。</h1>
-      <div class="bot-questions" id="botQuestions" aria-label="示例问题"></div>
     </section>
     <div class="bot-thread" id="botThread" role="log" aria-live="polite" aria-label="对话内容"></div>
   </main>
 
   <footer class="bot-composer">
+    <div class="bot-questions" id="botQuestions" aria-label="引导式提问"></div>
     <form class="composer" id="botForm" autocomplete="off">
       <label class="sr-only" for="botInput">输入问题</label>
       <textarea class="composer__input" id="botInput" rows="1" placeholder="输入年龄和收货地" enterkeyhint="send"></textarea>
